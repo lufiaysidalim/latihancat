@@ -774,7 +774,7 @@ function draw(){
     el('div',{class:'nav'},
       i>x.from?btn('◀ Sebelumnya',()=>go(i-1),{id:'prev'}):el('span'),
       btn(S.doubt[i]?'★ Ragu-ragu':'☆ Ragu-ragu',()=>{S.doubt[i]=!S.doubt[i];persist();draw()},{id:'doubt',class:S.doubt[i]?'yel':''}),
-      i<x.to?btn('Selanjutnya ▶',()=>go(i+1),{id:'next',class:'pri'}):el('span'))].filter(Boolean));
+      i<x.to?btn('Selanjutnya ▶',()=>go(i+1),{id:'next',class:'pri'}):btn('Selesaikan',finish,{id:'finish2',class:'red'}))].filter(Boolean));
   side();
 }
 function go(i){S.cur=i;persist();draw();if($('#qbox').getBoundingClientRect().top<0)$('#qbox').scrollIntoView()}
