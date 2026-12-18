@@ -22,9 +22,9 @@ Alamat itu bisa dibuka di HP dan komputer. Di HP, pilih menu browser **Tambahkan
 
 ## Hal penting
 
-- **Data tersimpan per browser dan per alamat.** Soal, akun, dan riwayat ada di browser yang dipakai. Ganti HP, ganti browser, atau hapus data browser berarti data hilang. Gunakan **Menu Orang Tua > Cadangan Data** secara berkala.
+- **Data tersimpan per browser dan per akun.** Tiap akun Orang Tua atau Guru punya simpanan sendiri (soal, riwayat, soal salah, akun anak). Ganti HP atau browser berarti data tidak ikut, kecuali dipulihkan dari file cadangan lewat **Masuk > Pulihkan akun dari cadangan**. Unduh cadangan berkala di **Pengaturan > Cadangan Data**.
 - **Jangan unggah data anak atau file cadangan ke repositori publik.** Repositori ini hanya berisi program dan contoh soal, tanpa data pribadi.
-- **PIN orang tua dibuat sendiri** saat pertama membuka Menu Orang Tua. PIN ini hanya pengaman sederhana di browser, bukan keamanan tingkat tinggi.
+- **Akun dan PIN dibuat oleh Admin.** Akun Admin bawaan: username `admin`, password `password1234` (tombol **Masuk** di kanan atas). Segera ganti password-nya di Menu Admin. Admin membuat akun Orang Tua atau Guru (username, password, PIN) di **Menu Admin**. Tanpa Masuk, semua menu tetap bisa dipakai tetapi tidak ada yang tersimpan. Semua ini hanya pengaman sederhana di browser, bukan keamanan tingkat tinggi.
 - Kalau soal ujian bersifat rahasia, jangan taruh file Excel-nya di repositori publik.
 
 ## Format soal Excel

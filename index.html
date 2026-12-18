@@ -237,6 +237,11 @@ html:not([data-layout=portrait]) #pbox:has(.materi){overflow:auto}
 .sjrow{flex-wrap:nowrap;gap:.4rem;margin:.35rem 0}.sjrow input{flex:1;min-width:0}.sjrow button{flex:0 0 auto;min-width:2.4rem;padding:.4rem .6rem}
 .tiles.hub{grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
 html[data-layout=pc] #app .tiles.hub{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* akun */
+.bar .acct{margin-left:auto;background:#fff;color:#172554;font-weight:700;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.5rem .8rem}
+.eye{padding:.1rem .45rem;margin-left:.4rem;min-height:0}
+.chk{display:flex;gap:.5rem;align-items:flex-start;margin:.8rem 0;font-weight:400}.chk input{width:auto;margin-top:.25rem}
 </style>
 </head>
 <body>
@@ -409,20 +414,25 @@ function grade(S){
 }
 
 /* ---------- penyimpanan (IndexedDB, dimuat ke memori) ---------- */
-const DB={bank:[],exams:[],history:[],wrong:{},accounts:[],config:{pin:'',lockDur:{},lockKkm:{}}};
-let idb=null, storageOk=true;
+const DB0=()=>({bank:[],exams:[],history:[],wrong:{},accounts:[],config:{lockDur:{},lockKkm:{}}});
+const DB=DB0();
+let idb=null, storageOk=true, canSave=false;
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function loadDB(){
-  try{
-    const o=indexedDB.open('cat-db',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');idb=await req(o);
-    for(const k of Object.keys(DB)){const v=await req(idb.transaction('kv').objectStore('kv').get(k));if(v!==undefined)DB[k]=v}
-    const old=store.get('cat.history');
-    if(old?.length&&!DB.history.length){DB.history=old.map((h,i)=>({...h,id:'lama'+i,items:null}));await put('history');store.del('cat.history')}
-  }catch{storageOk=false}
+const openKV=async name=>{const o=indexedDB.open(name,1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');return req(o)};
+const kvGet=(h,k)=>req(h.transaction('kv').objectStore('kv').get(k));
+const kvPut=(h,k,v)=>new Promise(ok=>{const t=h.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)});
+/* data tiap akun disimpan di database sendiri (cat-u-ID); tamu tidak menyimpan apa pun */
+async function loadSpace(id){
+  Object.assign(DB,DB0());
+  if(idb){try{idb.close()}catch{}}idb=null;canSave=!!id;
+  if(id){
+    try{idb=await openKV('cat-u-'+id);for(const k of Object.keys(DB)){const v=await kvGet(idb,k);if(v!==undefined)DB[k]=v}}catch{storageOk=false;idb=null}
+  }
+  DB.config.lockDur??={};DB.config.lockKkm??={};
 }
 function put(k){
-  if(!idb){storageOk=false;return Promise.resolve()}
-  return new Promise(ok=>{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(DB[k],k);t.oncomplete=()=>ok();t.onerror=t.onabort=()=>{storageOk=false;toast('Gagal menyimpan. Penyimpanan browser mungkin penuh.');ok()}});
+  if(!idb)return Promise.resolve();
+  return kvPut(idb,k,DB[k]).then(ok=>{if(!ok){storageOk=false;toast('Gagal menyimpan. Penyimpanan browser mungkin penuh.')}});
 }
 
 /* ---------- umum ---------- */
@@ -449,29 +459,29 @@ const field=(id,label,attrs={})=>el('div',{},el('label',{for:id},label),el('inpu
 const shuffleBox=(id,label,lock,value)=>el('label',{class:'check'},el('input',{type:'checkbox',id,checked:!!(lock??value),disabled:lock!=null}),(lock!=null?'🔒 ':'')+label);
 const select=(id,label,options,value,onchange)=>el('div',{},el('label',{for:id},label),el('select',{id,onchange:e=>onchange?.(e.target.value)},options.map(([v,t])=>el('option',{value:v,selected:String(v)===String(value)},t))));
 function toast(text){const t=el('div',{class:'toast',role:'status'},text);document.body.append(t);setTimeout(()=>t.remove(),3500)}
-function ask(title,body,yes,fn){
+function ask(title,body,yes,fn,cancel='Batal'){
   const m=$('#modal');const close=()=>m.hidden=true;
-  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},title),el('p',{},body),el('div',{class:'row'},
-    btn('Batal',close),btn(yes,()=>{close();fn()},{class:'pri',id:'yes'}))));
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},title),el('p',{},...[].concat(body).flatMap((t,k)=>k?[el('br'),el('br'),t]:[t])),el('div',{class:'row'},
+    btn(cancel,close),btn(yes,()=>{close();fn()},{class:'pri',id:'yes'}))));
   m.hidden=false;
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['ai','🤖 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','🔒 Menu Orang Tua']];
+const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','⚙️ Pengaturan'],['admin','🛡️ Menu Admin']];
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
-  if(id!=='ortu')parentOpen=false;
-  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,ortu:parentPage})[id]();
+  if(id!=='ortu'&&id!=='admin')parentOpen=false;
+  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,ortu:parentPage,admin:adminPage})[id]();
   scrollTo(0,0);
 }
 function openMenu(){
   const d=$('#drawer');
-  d.replaceChildren(el('nav',{'aria-label':'Menu utama'},btn('✕',()=>d.hidden=true,{class:'close','aria-label':'Tutup menu',title:'Tutup menu'}),...MENU.map(([id,t])=>btn(t,()=>{parentTab=null;goto(id)},{id:'m-'+id}))));
+  d.replaceChildren(el('nav',{'aria-label':'Menu utama'},btn('✕',()=>d.hidden=true,{class:'close','aria-label':'Tutup menu',title:'Tutup menu'}),...MENU.filter(([id])=>id!=='admin'||SESS.role==='admin').map(([id,t])=>btn(t,()=>{parentTab=null;goto(id)},{id:'m-'+id}))));
   d.onclick=e=>{if(e.target===d)d.hidden=true};d.hidden=false;
 }
 function page(title,...kids){
   kids=kids.filter(Boolean);
-  app.replaceChildren(el('div',{class:'bar'},btn('☰ Menu',openMenu,{id:'menu'}),el('b',{},'📝 CAT Latihan Soal')),
+  app.replaceChildren(el('div',{class:'bar'},btn('☰ Menu',openMenu,{id:'menu'}),el('b',{},'📝 CAT Latihan Soal'),acctChip()),
     el('div',{class:'wrap'+(kids.some(k=>k.matches?.('.tiles')||k.querySelector?.('#next1,#ready'))?' fitpage':'')},...[el('h1',{},title),!storageOk&&msg('warn','Browser ini tidak mengizinkan penyimpanan. Soal dan riwayat tidak akan tersimpan.'),...kids].filter(Boolean)));
 }
 
@@ -520,7 +530,7 @@ function home(){
 }
 /* password aktif = ada akun dan tidak dimatikan orang tua; hasil hanya disimpan saat aktif */
 const passOn=()=>DB.accounts.length>0&&!DB.config.passOff;
-const guestNote=()=>msg('warn','Mode tanpa password: hasil tidak disimpan ke riwayat, perkembangan, maupun daftar soal salah.');
+const guestNote=()=>msg('warn',canSave?'Mode tanpa password: hasil tidak disimpan ke riwayat, perkembangan, maupun daftar soal salah.':'Kamu belum masuk (login): hasil tidak disimpan ke riwayat, perkembangan, maupun daftar soal salah.');
 /* bila password aktif, minta password anak tersebut */
 function withChild(name,fn){
   const a=DB.accounts.find(x=>low(x.name)===low(name));
@@ -539,6 +549,7 @@ const kls=g=>g&&g!=='-'?` · Kelas ${g}`:'';
 const metaText=m=>`${m.level} · ${m.subject}${kls(m.grade)}`;
 const countOf=b=>b.sections.reduce((t,s)=>t+s.want,0);
 async function keep(book,fileName){
+  if(!canSave)return;
   const id=hash(JSON.stringify(book.sections)+(book.lessons?.length?JSON.stringify(book.lessons):''));
   if(!DB.bank.some(b=>b.id===id)){DB.bank.unshift({id,fileName,added:now(),...metaOf(book),sections:book.sections,lessons:book.lessons||[],lessonMeta:book.lessonMeta||[]});await put('bank')}
 }
@@ -559,7 +570,7 @@ function start(mode,picked){
       if(!/\.(xlsx|xlsm)$/i.test(file.name))throw Error('gunakan file .xlsx (file .xls lama: Simpan Sebagai .xlsx)');
       const b=parseBook(readXlsx(await file.arrayBuffer()));
       if(!b.errors.length)await keep(b,file.name);
-      show(b,storageOk&&!b.errors.length?' · disimpan di Soal Tersimpan':'');
+      show(b,canSave&&storageOk&&!b.errors.length?' · disimpan di Soal Tersimpan':'');
     }catch(e){status.append(msg('err','File tidak bisa dibaca: '+e.message))}
   };
   if(picked)show({...picked,errors:[],warns:[]});
@@ -634,9 +645,10 @@ function pickDialog(fn){
   m.hidden=false;
 }
 function bankPage(){
+  if(!canSave)return needLogin('Soal Tersimpan');
   page('Soal Tersimpan',card('',bankList(b=>el('div',{class:'item'},bankInfo(b),el('div',{class:'row'},
     ...[b.lessons?.length&&btn('📘 Belajar',()=>start('materi',b),{class:'pri'}),b.sections.length&&btn('📖 Latihan',()=>start('belajar',b),{class:'green'}),b.sections.length&&btn('📝 Ulangan',()=>start('ulangan',b),{class:'gold'})].filter(Boolean))))),
-    el('p',{class:'mut'},'Menghapus soal hanya bisa lewat Menu Orang Tua.'));
+    el('p',{class:'mut'},'Menghapus soal hanya bisa lewat Pengaturan.'));
 }
 
 /* ---------- pengaturan ulangan ---------- */
@@ -790,10 +802,15 @@ function side(){
     btn('Selesai',finish,{class:'red',id:'finish',style:'width:100%'}));
 }
 function finish(){
-  const x=S.secs[S.sec],idx=S.qs.map((_,i)=>i).slice(x.from,x.to+1),sec=S.sec;
-  const blank=idx.filter(i=>!answered(S.ans[i])).length,d=idx.filter(i=>S.doubt[i]).length,last=S.sec===S.secs.length-1;
-  ask(`Selesaikan soal ${TYPE[x.type]}?`,(blank||d?`Masih ada ${blank} soal belum diisi dan ${d} soal ragu-ragu. `:'Semua soal sudah diisi. ')+(last?'Setelah dikirim, jawaban tidak bisa diubah.':'Kamu tidak bisa kembali ke bagian ini.'),
-    last?'Kirim Jawaban':'Lanjut',()=>{if(S&&S.sec===sec&&S.phase==='work')endSection(false)});
+  const x=S.secs[S.sec],idx=S.qs.map((_,i)=>i).slice(x.from,x.to+1),sec=S.sec,last=S.sec===S.secs.length-1;
+  const no=f=>idx.filter(f).map(i=>i-x.from+1).join(', ');
+  const bl=idx.filter(i=>!answered(S.ans[i])).length,d=idx.filter(i=>S.doubt[i]).length;
+  const lines=[
+    bl?`⚠️ Ada ${bl} soal yang belum kamu isi (nomor ${no(i=>!answered(S.ans[i]))}).`:'✅ Semua soal sudah terisi.',
+    d?`🟡 Ada ${d} soal yang kamu tandai ragu-ragu (nomor ${no(i=>S.doubt[i])}).`:null,
+    'Mau dicek lagi dulu? Tekan "Periksa Lagi" untuk kembali mengerjakan.',
+    last?'Kalau sudah yakin, tekan "Ya, Kirim". Setelah dikirim, jawaban tidak bisa diubah.':'Kalau sudah yakin, tekan "Ya, Lanjut". Setelah lanjut, bagian ini tidak bisa dibuka lagi.'].filter(Boolean);
+  ask('Yakin sudah selesai?',lines,last?'Ya, Kirim':'Ya, Lanjut',()=>{if(S&&S.sec===sec&&S.phase==='work')endSection(false)},'Periksa Lagi');
   $('#yes').dataset.noenter='1';
 }
 function endSection(auto){
@@ -852,6 +869,7 @@ function upgradeWrong(){
   }
 }
 function wrongPage(){
+  if(!canSave)return needLogin('Latihan Soal Salah');
   const kids=Object.values(DB.wrong).filter(w=>activeItems(w).length);
   page('Latihan Soal Salah',el('p',{class:'mut'},'Soal keluar dari daftar setelah dijawab benar 2 kali berturut-turut.'),
     !kids.length&&card('',el('p',{},'Belum ada soal yang salah. 🎉')),
@@ -1029,6 +1047,7 @@ function chart(rows){
 }
 let histFilter={name:'',kind:'ulangan',subject:''};
 function historyPage(){
+  if(!canSave)return needLogin('Riwayat & Perkembangan');
   if(!DB.history.length)return page('Riwayat & Perkembangan',card('',el('p',{},'Belum ada hasil tersimpan. Hasil disimpan bila password anak aktif.')));
   const names=[...new Map(DB.history.map(h=>[low(h.name),h.name])).values()];
   if(!names.some(n=>low(n)===low(histFilter.name)))histFilter.name=names.at(-1)||'';
@@ -1059,40 +1078,37 @@ function historyPage(){
 /* ---------- menu orang tua ---------- */
 let parentTab=null,shownKey='';
 const PARENT=[
-  ['akun','👦','Akun Anak & Password',()=>`${DB.accounts.length} akun · password ${passOn()?'aktif':'nonaktif'}`],
+  ['akun','👦','Akun Anak / Murid',()=>`${DB.accounts.length} akun · password ${passOn()?'aktif':'nonaktif'}`],
   ['ujian','🎓','Soal Ujian',()=>`${DB.exams.length} ujian`],
   ['soal','📚','Soal Tersimpan',()=>`${DB.bank.length} file · lihat, edit, hapus`],
   ['kunci','🔒','Kunci Pengaturan',()=>{const c=DB.config,n=Object.keys(c.lockDur).length+Object.keys(c.lockKkm).length+['lockShQ','lockShO'].filter(k=>c[k]!=null).length;return n?n+' pengaturan dikunci':'Belum ada yang dikunci'}],
   ['hapus','📈','Hasil Anak',()=>`${DB.history.length} hasil tersimpan`],
   ['mapel','📖','Mata Pelajaran',()=>Object.keys(DB.config.subjects||{}).length?'Daftar sudah diatur':'Atur daftar per jenjang'],
   ['cadang','💾','Cadangan Data',()=>DB.config.lastBackup?'Terakhir '+DB.config.lastBackup:'Belum pernah dicadangkan'],
-  ['pin','🔑','Ganti PIN',()=>'Ubah PIN orang tua']];
+  ['pin','🔑','PIN & Password',()=>'Ubah PIN dan password akunmu'],
+  ['profil','🪪','Profil',()=>`${curOwner().nick} · ${curOwner().role}`]];
+const ADMIN=[['owners','👥','Akun Orang Tua & Guru',()=>`${SYSD.owners.length} akun`],['adminpw','🔐','Username & Password Admin',()=>'Admin: '+SYSD.admin.user],['allbackup','💾','Cadangan Semua Akun',()=>'Unduh atau pulihkan semua']];
 function parentPage(){
-  const c=DB.config;
+  if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin mengatur akun lewat Menu Admin.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
+  const OW=curOwner();
   if(!parentOpen){
-    const first=!c.pin,err=el('div');
-    const pin=(id,l)=>field(id,l,{type:'password',inputmode:'numeric',maxlength:6});
-    const go=()=>{const v=$('#pin').value;
-      if(first){if(!/^\d{4,6}$/.test(v))return err.replaceChildren(msg('err','PIN harus 4 sampai 6 angka.'));
-        if(v!==$('#pin2').value)return err.replaceChildren(msg('err','Ulangan PIN tidak sama.'));c.pin=v;put('config')}
-      else if(v!==c.pin)return err.replaceChildren(msg('err','PIN salah.'));
-      parentOpen=true;parentPage()};
-    return page('Menu Orang Tua',card(first?'Buat PIN orang tua':'Masukkan PIN',
-      first&&el('p',{class:'mut'},'Catat PIN ini. Kalau lupa, tidak ada cara memulihkannya tanpa menghapus data browser.'),
-      el('div',{class:'grid'},pin('pin','PIN'),first&&pin('pin2','Ulangi PIN')),err,el('p',{},btn(first?'Simpan PIN':'Buka',go,{class:'pri',id:'unlock'}))));
+    const err=el('div');
+    const go=()=>{if($('#pin').value!==OW.pin)return err.replaceChildren(msg('err','PIN salah.'));parentOpen=true;parentPage()};
+    return page('Pengaturan',card('Masukkan PIN',el('p',{class:'mut'},`Akun: ${OW.nick} (${OW.role}). PIN diberikan oleh Admin.`),
+      el('div',{class:'grid'},field('pin','PIN',{type:'password',inputmode:'numeric',maxlength:6})),err,el('p',{},btn('Buka',go,{class:'pri',id:'unlock'}))));
   }
-  page('Menu Orang Tua',
+  page('Pengaturan',
     el('div',{class:'tiles hub'},PARENT.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';parentPage()},{id:'tab-'+k}))),
     el('p',{},btn('🔒 Kunci kembali',()=>goto('home'),{id:'lock'})),
     el('p',{class:'mut'},'Menu terkunci sendiri bila tidak disentuh 10 menit.'));
   sheet();
 }
-function closeSheet(){parentTab=null;editId=null;parentPage()}
+function closeSheet(){parentTab=null;editId=null;refreshHub()}
 function sheet(){
   const box=$('#sheet');if(!parentTab){box.hidden=true;return}
-  const [,icon,title]=PARENT.find(p=>p[0]===parentTab),key=parentTab+'|'+editId;
+  const [,icon,title]=PARENT.concat(ADMIN).find(p=>p[0]===parentTab),key=parentTab+'|'+editId;
   const keepTop=key===shownKey?$('#sheetbody')?.scrollTop:0;shownKey=key;
-  const fn={akun:tabAccounts,ujian:tabExams,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabPin,mapel:tabSubjects}[parentTab];
+  const fn={akun:tabAccounts,ujian:tabExams,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabCreds,mapel:tabSubjects,profil:tabProfile,owners:tabOwners,adminpw:tabAdminPw,allbackup:tabAllBackup}[parentTab];
   box.replaceChildren(el('div',{class:'sheetbox',role:'dialog','aria-modal':'true','aria-label':title},
     el('div',{class:'sheethead'},el('b',{},icon+' '+title),btn('✕',closeSheet,{class:'close',id:'sheet-close','aria-label':'Tutup'})),
     el('div',{id:'sheetbody'},...fn())));
@@ -1100,7 +1116,7 @@ function sheet(){
 }
 /* kunci otomatis */
 let idle;
-for(const ev of ['pointerdown','keydown','input','wheel','touchmove'])addEventListener(ev,()=>{clearTimeout(idle);idle=setTimeout(()=>{if(parentOpen){goto('home');toast('Menu Orang Tua terkunci otomatis.')}},6e5)},{capture:true,passive:true});
+for(const ev of ['pointerdown','keydown','input','wheel','touchmove'])addEventListener(ev,()=>{clearTimeout(idle);idle=setTimeout(()=>{if(parentOpen){goto('home');toast('Pengaturan terkunci otomatis.')}},6e5)},{capture:true,passive:true});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(!$('#drawer').hidden){$('#drawer').hidden=true;e.preventDefault()}
@@ -1176,16 +1192,18 @@ function tabDelete(){
 }
 function validBackup(d){
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  return d?.app==='cat-latihan'&&obj(d.data)&&['bank','history','accounts'].every(k=>Array.isArray(d.data[k]))&&obj(d.data.wrong)&&obj(d.data.config)&&obj(d.data.config.lockDur)&&obj(d.data.config.lockKkm);
+  return d?.app==='cat-latihan'&&obj(d.data)&&['bank','history','accounts'].every(k=>Array.isArray(d.data[k]))&&obj(d.data.wrong)&&obj(d.data.config);
 }
+const cleanData=d=>{const o=DB0();for(const k of Object.keys(o))if(d[k]!==undefined)o[k]=d[k];o.config.lockDur??={};o.config.lockKkm??={};delete o.config.pin;return o};
 function tabBackup(){
+  const OW=curOwner();
   const restore=async file=>{if(!file)return;
     let d;try{d=JSON.parse(await file.text())}catch{}
     if(!validBackup(d))return toast('File itu bukan cadangan CAT.');
-    ask('Pulihkan data?',`Semua data di perangkat ini diganti dengan cadangan tanggal ${d.date}, termasuk akun dan PIN.`,'Pulihkan',async()=>{
-      for(const k of Object.keys(DB)){DB[k]=d.data[k]??[];await put(k)}parentOpen=false;goto('home');toast('Data dipulihkan.')});};
-  return [card('Cadangkan data',el('p',{class:'mut'},'Berisi soal, soal ujian, riwayat, daftar soal salah, akun, password, dan PIN. Simpan di tempat yang tidak dibuka anak.'),
-      btn('⬇ Unduh cadangan',async()=>{DB.config.lastBackup=now();await put('config');await save('Cadangan_CAT.json',JSON.stringify({app:'cat-latihan',date:now(),data:DB}));parentPage()},{class:'pri',id:'backup'})),
+    ask('Pulihkan data?',`Semua data akun ${OW.nick} di perangkat ini diganti dengan cadangan tanggal ${d.date}. Username, password, dan PIN akunmu tidak berubah.`,'Pulihkan',async()=>{
+      const n=cleanData(d.data);for(const k of Object.keys(DB)){DB[k]=n[k];await put(k)}parentOpen=false;goto('home');toast('Data dipulihkan.')});};
+  return [card('Cadangkan data',el('p',{class:'mut'},'Berisi soal, soal ujian, riwayat, daftar soal salah, dan akun anak milik akunmu. Cadangan ini bisa dipulihkan di HP atau komputer lain lewat tombol Masuk, lalu Pulihkan akun dari cadangan. Simpan di tempat yang tidak dibuka anak.'),
+      btn('⬇ Unduh cadangan',async()=>{DB.config.lastBackup=now();await put('config');await save('Cadangan_CAT_'+OW.user+'.json',JSON.stringify({app:'cat-latihan',v:2,date:now(),account:acctOf(OW),data:DB}));parentPage()},{class:'pri',id:'backup'})),
     card('Pulihkan data',el('input',{type:'file',id:'restore',accept:'.json','aria-label':'File cadangan',onchange:e=>restore(e.target.files[0])}))];
 }
 
@@ -1309,18 +1327,6 @@ function tabSubjects(){
   };
   return [card('',el('p',{class:'mut'},'Daftar ini muncul di menu "Buat Soal dengan AI" untuk tiap jenjang. Pilihan "Lainnya…" tetap tersedia.'),box,err,el('p',{},btn('Simpan',save_,{class:'pri',id:'sj-save'})))];
 }
-function tabPin(){
-  const err=el('div'),pin=(id,l)=>field(id,l,{type:'password',inputmode:'numeric',maxlength:6});
-  const change=async()=>{
-    const fail=t=>err.replaceChildren(msg('err',t)),v=$('#newpin').value;
-    if($('#oldpin').value!==DB.config.pin)return fail('PIN lama salah.');
-    if(!/^\d{4,6}$/.test(v))return fail('PIN baru harus 4 sampai 6 angka.');
-    if(v!==$('#newpin2').value)return fail('Ulangan PIN baru tidak sama.');
-    DB.config.pin=v;await put('config');closeSheet();toast('PIN diganti.');
-  };
-  return [card('',pin('oldpin','PIN lama'),pin('newpin','PIN baru (4–6 angka)'),pin('newpin2','Ulangi PIN baru'),err,el('p',{},btn('Simpan PIN baru',change,{class:'pri',id:'pin-save'})),
-    el('p',{class:'mut'},'Catat PIN baru. Kalau lupa, tidak ada cara memulihkannya tanpa menghapus data browser.'))];
-}
 
 /* ---------- soal ujian (hanya di menu orang tua) ---------- */
 function tabExams(){
@@ -1390,7 +1396,236 @@ function guidePage(){
     card('Baris 1 tiap sheet',table(['Sel','Isi'],[['A1','1 = sheet dipakai, 0 = tidak'],['B1','SD / SMP / SMA'],['C1','Mata pelajaran'],['D1','Kelas'],['E1','Benar/Salah, Pilihan Jawaban, atau Jawaban Singkat'],['F1','Jumlah soal'],['G1','Jumlah pilihan (2–6)'],['H1','Bobot (1–5)']])),
     card('Mulai baris 2',table(['Kolom','Isi'],[['A','Pertanyaan'],['B–G','Pilihan 1–6'],['H','SVG gambar pertanyaan'],['I–N','SVG gambar pilihan 1–6'],['O','Kunci: nomor pilihan, atau teks (pisahkan alternatif dengan |)'],['P','Pembahasan singkat, tampil bila benar'],['Q','Pembahasan detail, tampil bila salah'],['R','SVG untuk pembahasan singkat (opsional)'],['S','SVG untuk pembahasan detail (opsional)'],['T','Bab / materi / subbab, untuk evaluasi per materi'],['U','Teks wacana. Satu wacana per sel: U2 = wacana 1, U3 = wacana 2, dst. Boleh beberapa paragraf (Alt+Enter)'],['V','SVG gambar untuk wacana (opsional), sebaris dengan wacananya'],['W','Kode wacana yang dipakai soal ini: W1, W2, dst. Kosong = soal biasa']])),
     card('Sheet Belajar (opsional)',el('p',{class:'mut'},'Untuk menu Belajar: anak membaca materi, lalu mengerjakan 3 contoh soal tiap materi.'),table(['Bagian','Isi'],[['E1','Belajar (F1 dan H1 tidak dipakai, G1 = jumlah pilihan contoh Pilihan Jawaban, kosong = 4)'],['U','Isi materi. U2 = materi 1, U3 = materi 2, dst. Boleh beberapa paragraf'],['V','SVG gambar materi (opsional)'],['W','Kode materi di setiap baris contoh: W1 = materi 1, W2 = materi 2, dst. WAJIB'],['T','Judul materi, sama pada semua contoh dalam satu materi'],['A–S','Isi sama seperti soal biasa. Tiap materi 3 contoh: Benar/Salah (langsung dibahas), Pilihan Jawaban, Jawaban Singkat. Kolom P dan Q wajib diisi']]),el('p',{class:'mut'},'Setelah semua materi, anak bisa lanjut ke Latihan atau Ulangan dari soal di file yang sama.')),
-    card('Cara pakai',el('ul',{},['Orang tua buka Menu Orang Tua dulu: buat PIN, lalu akun anak.','Mulai Latihan dulu, baru Mulai Ulangan.','Unduh cadangan secara berkala. Data hanya ada di browser ini.'].map(t=>el('li',{},t)))));
+    card('Cara pakai',el('ul',{},['Admin membuat akun Orang Tua atau Guru (Menu Admin). Orang Tua atau Guru masuk lewat tombol Masuk di kanan atas, lalu mengatur akun anak di Pengaturan.','Mulai Latihan dulu, baru Mulai Ulangan.','Tanpa Masuk, semua menu tetap bisa dipakai tetapi tidak ada yang tersimpan. Unduh cadangan secara berkala; data ada di browser ini dan bisa dipulihkan di perangkat lain.'].map(t=>el('li',{},t)))));
+}
+
+/* ---------- akun: Admin, Orang Tua / Guru, dan Tamu ---------- */
+const SYSD={admin:null,owners:[]};let SYS=null,SESS={role:'guest'},legacyAvail=false;
+const ROLES=['Orang Tua','Guru'];
+const curOwner=()=>SYSD.owners.find(o=>o.id===SESS.id)||{nick:'',role:'',user:'',pin:'',pass:''};
+const acctOf=o=>({user:o.user,pass:o.pass,pin:o.pin,full:o.full,nick:o.nick,role:o.role});
+const putSys=k=>SYS?kvPut(SYS,k,SYSD[k]):Promise.resolve(false);
+const newId=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const refreshHub=()=>SESS.role==='admin'?adminPage():parentPage();
+function sha256(msg){
+  const m=unescape(encodeURIComponent(msg)),l=m.length,K=[];let H=[];
+  const isP=x=>{for(let d=2;d*d<=x;d++)if(x%d==0)return false;return true};
+  for(let c=2;K.length<64;c++)if(isP(c)){if(H.length<8)H.push((Math.sqrt(c)%1)*4294967296|0);K.push((Math.cbrt(c)%1)*4294967296|0)}
+  const nw=(((l+8)>>6)+1)<<4,w=new Array(nw).fill(0);
+  for(let i=0;i<l;i++)w[i>>2]|=m.charCodeAt(i)<<(24-(i%4)*8);
+  w[l>>2]|=0x80<<(24-(l%4)*8);w[nw-1]=l*8;
+  const rr=(x,n)=>x>>>n|x<<(32-n);
+  for(let o=0;o<nw;o+=16){
+    const s=w.slice(o,o+16);
+    for(let i=16;i<64;i++){const a=s[i-15],b=s[i-2];s[i]=(s[i-16]+(rr(a,7)^rr(a,18)^a>>>3)+s[i-7]+(rr(b,17)^rr(b,19)^b>>>10))|0}
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+s[i])|0,t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+    H=[H[0]+a|0,H[1]+b|0,H[2]+c|0,H[3]+d|0,H[4]+e|0,H[5]+f|0,H[6]+g|0,H[7]+h|0];
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+const adminPw=(salt,p)=>sha256(salt+'|'+p);
+
+async function readSpace(id){const h=await openKV('cat-u-'+id),o={};for(const k of Object.keys(DB0())){const v=await kvGet(h,k);if(v!==undefined)o[k]=v}h.close();return cleanData(o)}
+async function writeSpace(id,data){const h=await openKV('cat-u-'+id);for(const k of Object.keys(DB0()))await kvPut(h,k,data[k]);h.close()}
+async function legacyCheck(){
+  if(store.get('cat.legacyDone')||!indexedDB.databases)return;
+  try{
+    if(!(await indexedDB.databases()).some(x=>x.name==='cat-db'))return;
+    const h=await openKV('cat-db'),g=k=>kvGet(h,k);
+    const [bank,hist,acc,wr,ex]=await Promise.all(['bank','history','accounts','wrong','exams'].map(g));
+    h.close();
+    legacyAvail=!!(bank?.length||hist?.length||acc?.length||(wr&&Object.keys(wr).length)||ex?.some(x=>!['xdemo','xtpa'].includes(x.id)));
+  }catch{}
+}
+async function migrateLegacy(id){
+  try{
+    const src=await openKV('cat-db'),dst=await openKV('cat-u-'+id);
+    for(const k of Object.keys(DB0())){let v=await kvGet(src,k);if(v===undefined)continue;if(k==='config'){v={...v};delete v.pin}await kvPut(dst,k,v)}
+    src.close();dst.close();store.set('cat.legacyDone',1);legacyAvail=false;
+  }catch{}
+}
+async function bootAuth(){
+  try{SYS=await openKV('cat-sys');SYSD.admin=(await kvGet(SYS,'admin'))||null;SYSD.owners=(await kvGet(SYS,'owners'))||[]}catch{SYS=null;storageOk=false}
+  if(SYS&&!SYSD.admin){const salt=newId();SYSD.admin={user:'admin',salt,pw:adminPw(salt,'password1234')};await putSys('admin')}
+  await legacyCheck();
+  const s=store.get('cat.login',null);
+  if(s?.role==='admin'&&SYSD.admin)SESS={role:'admin'};
+  else if(s?.role==='owner'&&SYSD.owners.some(o=>o.id===s.id))SESS={role:'owner',id:s.id};
+  else SESS={role:'guest'};
+  await loadSpace(SESS.role==='owner'?SESS.id:null);
+}
+async function enterSpace(id){await loadSpace(id);upgradeWrong();await seedDemoExam()}
+async function loginAs(s){
+  SESS=s;store.set('cat.login',s);parentOpen=false;
+  await enterSpace(s.role==='owner'?s.id:null);
+  goto('home');toast(s.role==='admin'?'Masuk sebagai Admin.':'Halo, '+curOwner().nick+'!');
+}
+async function logout(){SESS={role:'guest'};store.del('cat.login');parentOpen=false;await enterSpace(null);goto('home');toast('Kamu sudah keluar.')}
+
+function acctChip(){
+  const lab=SESS.role==='owner'?'👤 '+curOwner().nick:SESS.role==='admin'?'🛡️ Admin':'🔑 Masuk';
+  return btn(lab,SESS.role==='guest'?loginDialog:acctDialog,{id:'acct',class:'acct','aria-label':SESS.role==='guest'?'Masuk':'Akun'});
+}
+function gatePage(title,text,toAdmin){
+  page(title,card('',el('p',{},text),el('div',{class:'row'},toAdmin?btn('🛡️ Buka Menu Admin',()=>goto('admin'),{class:'pri',id:'gate-btn'}):btn('🔑 Masuk',loginDialog,{class:'pri',id:'gate-btn'}))));
+}
+const needLogin=title=>SESS.role==='admin'
+  ?gatePage(title,'Akun Admin hanya untuk mengatur akun. Masuk dengan akun Orang Tua atau Guru untuk memakai fitur ini.',true)
+  :gatePage(title,'Fitur ini menyimpan data, jadi perlu akun. Masuk dulu dengan akun Orang Tua atau Guru. Tanpa masuk, menu lain tetap bisa dipakai tetapi hasilnya tidak tersimpan.',false);
+
+function acctDialog(){
+  const m=$('#modal'),o=curOwner(),ad=SESS.role==='admin';
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},
+    el('h2',{},ad?'🛡️ Admin':'👤 '+o.nick),
+    el('p',{},ad?'Kamu masuk sebagai Admin: membuat dan mengatur akun Orang Tua dan Guru.':`${o.full||o.nick} · ${o.role}. Username: ${o.user}`),
+    el('div',{class:'row'},btn('Tutup',()=>m.hidden=true),
+      btn(ad?'Menu Admin':'Pengaturan',()=>goto(ad?'admin':'ortu'),{class:'pri',id:'acct-go'}),
+      btn('Keluar',logout,{class:'red',id:'acct-out'}))));
+  m.hidden=false;
+}
+function loginDialog(){
+  const m=$('#modal'),err=el('div'),first=!SYSD.admin,done=()=>m.hidden=true;
+  if(!SYS){m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Tidak bisa masuk'),el('p',{},'Browser ini tidak mengizinkan penyimpanan, jadi akun tidak bisa dipakai. Matikan mode pribadi (incognito) lalu coba lagi.'),el('div',{class:'row'},btn('Tutup',done,{class:'pri',id:'lg-go'}))));m.hidden=false;return}
+  const fi=el('input',{type:'file',accept:'.json',hidden:true,id:'lg-file',onchange:e=>{if(e.target.files[0])restoreAccountFile(e.target.files[0])}});
+  const go=async()=>{
+    const u=$('#lg-user').value.trim(),p=$('#lg-pass').value,bad=t=>err.replaceChildren(msg('err',t));
+    if(first){
+      if(!/^[A-Za-z0-9._-]{3,20}$/.test(u))return bad('Username 3 sampai 20 karakter: huruf, angka, titik, garis bawah, atau strip.');
+      if(p.length<6)return bad('Password minimal 6 karakter.');
+      if(p!==$('#lg-pass2').value)return bad('Ulangan password tidak sama.');
+      const salt=newId();SYSD.admin={user:u,salt,pw:adminPw(salt,p)};await putSys('admin');return loginAs({role:'admin'});
+    }
+    if(!u||!p)return bad('Isi username dan password.');
+    if(low(u)===low(SYSD.admin.user)){if(adminPw(SYSD.admin.salt,p)===SYSD.admin.pw)return loginAs({role:'admin'});return bad('Username atau password salah.')}
+    const o=SYSD.owners.find(x=>low(x.user)===low(u)&&x.pass===p);
+    if(!o)return bad('Username atau password salah.');
+    loginAs({role:'owner',id:o.id});
+  };
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},
+    el('h2',{},first?'Buat akun Admin':'Masuk'),
+    first&&el('p',{class:'mut'},'Belum ada Admin di browser ini. Admin yang membuat akun Orang Tua dan Guru. Catat username dan passwordnya.'),
+    field('lg-user',first?'Username Admin':'Username',{autocomplete:'username',autocapitalize:'none'}),
+    field('lg-pass','Password',{type:'password',autocomplete:first?'new-password':'current-password'}),
+    first&&field('lg-pass2','Ulangi password',{type:'password',autocomplete:'new-password'}),
+    err,fi,
+    el('p',{},btn('📂 Pulihkan akun dari cadangan',()=>fi.click(),{id:'lg-restore'})),
+    el('div',{class:'row'},btn('Batal',done),btn(first?'Buat Admin':'Masuk',go,{class:'pri',id:'lg-go'}))));
+  m.hidden=false;$('#lg-user').focus();
+}
+async function restoreAccountFile(file){
+  let d;try{d=JSON.parse(await file.text())}catch{}
+  if(!validBackup(d))return toast('File itu bukan cadangan CAT.');
+  if(!d.account?.user)return toast('Cadangan lama tidak berisi akun. Masuk dulu, lalu pulihkan lewat Pengaturan, Cadangan Data.');
+  const acc=d.account;
+  if(SYSD.admin&&low(acc.user)===low(SYSD.admin.user))return toast('Username itu dipakai Admin di perangkat ini.');
+  const ex=SYSD.owners.find(o=>low(o.user)===low(acc.user));
+  const run=async()=>{
+    let o=ex;if(!o){o={id:newId(),created:now()};SYSD.owners.push(o)}
+    Object.assign(o,acctOf(acc));await putSys('owners');await writeSpace(o.id,cleanData(d.data));
+    await loginAs({role:'owner',id:o.id});toast('Akun '+o.nick+' dipulihkan.');
+  };
+  ask(ex?'Akun sudah ada':'Pulihkan akun?',ex?`Data akun ${acc.nick} di perangkat ini akan diganti dengan isi cadangan (${d.date}).`:`Akun ${acc.nick} (${acc.user}) akan dibuat di perangkat ini lengkap dengan datanya (${d.date}).`,'Pulihkan',run);
+}
+
+/* ---------- menu Admin ---------- */
+function adminPage(){
+  if(SESS.role!=='admin')return home();
+  page('Menu Admin',el('p',{class:'mut'},'Admin membuat akun Orang Tua dan Guru. Tiap akun punya simpanan sendiri: soal, riwayat, soal salah, dan cadangan.'),
+    el('div',{class:'tiles hub'},ADMIN.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';adminPage()},{id:'tab-'+k}))),
+    el('p',{},btn('Keluar dari Admin',logout,{id:'lock'})));
+  sheet();
+}
+const eye=(txt,mask='••••')=>{const s=el('span',{},mask);return [s,btn('👁',()=>s.textContent=s.textContent===mask?txt:mask,{'aria-label':'Lihat atau sembunyikan',class:'eye'})]};
+function tabOwners(){
+  if(editId)return ownerForm(editId==='new'?null:SYSD.owners.find(o=>o.id===editId));
+  const rows=SYSD.owners.map(o=>{
+    const [pw,pwb]=eye(o.pass),[pn,pnb]=eye(o.pin);
+    return el('div',{class:'item'},el('div',{},el('b',{},o.nick),` · ${o.role}`,el('div',{class:'mut'},o.full),el('div',{class:'mut'},'Username: '+o.user),
+      el('div',{class:'mut'},'Password: ',pw,pwb),el('div',{class:'mut'},'PIN: ',pn,pnb)),
+      el('div',{class:'row'},btn('Ubah',()=>{editId=o.id;sheet()}),
+        btn('⬇ Cadangan',async()=>save('Cadangan_CAT_'+o.user+'.json',JSON.stringify({app:'cat-latihan',v:2,date:now(),account:acctOf(o),data:await readSpace(o.id)}))),
+        btn('Hapus',()=>ask('Hapus akun '+o.nick+'?','Akun beserta semua datanya (soal, riwayat, akun anak) dihapus dari perangkat ini. Unduh cadangannya dulu kalau masih perlu.','Hapus',async()=>{
+          SYSD.owners=SYSD.owners.filter(x=>x!==o);await putSys('owners');try{indexedDB.deleteDatabase('cat-u-'+o.id)}catch{}adminPage();toast('Akun dihapus.')}),{class:'red'})));
+  });
+  return [card('',btn('＋ Tambah akun',()=>{editId='new';sheet()},{class:'pri',id:'ow-add'}),el('p',{class:'mut'},'Hanya Admin yang bisa membuat akun, username, password (huruf atau angka), dan PIN (angka).')),
+    card('Daftar akun',...(rows.length?rows:[el('p',{class:'mut'},'Belum ada akun.')]))];
+}
+function ownerForm(o){
+  const err=el('div'),v=k=>o?o[k]:'';
+  const save_=async()=>{
+    const r={full:$('#ow-full').value.trim(),nick:$('#ow-nick').value.trim(),role:$('#ow-role').value,user:$('#ow-user').value.trim(),pass:$('#ow-pass').value,pin:$('#ow-pin').value.trim()},bad=t=>err.replaceChildren(msg('err',t));
+    if(!r.full||!r.nick)return bad('Nama panjang dan nama panggilan wajib diisi.');
+    if(!/^[A-Za-z0-9._-]{3,20}$/.test(r.user))return bad('Username 3 sampai 20 karakter: huruf, angka, titik, garis bawah, atau strip.');
+    if(low(r.user)===low(SYSD.admin?.user)||SYSD.owners.some(x=>x!==o&&low(x.user)===low(r.user)))return bad('Username itu sudah dipakai.');
+    if(!/^[A-Za-z0-9]{4,20}$/.test(r.pass))return bad('Password 4 sampai 20 karakter, hanya huruf dan angka.');
+    if(!/^\d{4,6}$/.test(r.pin))return bad('PIN harus 4 sampai 6 angka.');
+    if(o)Object.assign(o,r);
+    else{const id=newId();SYSD.owners.push({id,created:now(),...r});await putSys('owners');if($('#ow-mig')?.checked)await migrateLegacy(id)}
+    await putSys('owners');editId=null;adminPage();toast('Akun disimpan.');
+  };
+  return [card(o?'Ubah akun':'Akun baru',el('div',{class:'grid'},
+      field('ow-full','Nama panjang',{value:v('full')}),field('ow-nick','Nama panggilan',{value:v('nick')}),
+      select('ow-role','Sebagai',ROLES.map(r=>[r,r]),o?o.role:ROLES[0]),
+      field('ow-user','Username',{value:v('user'),autocapitalize:'none'}),field('ow-pass','Password (huruf atau angka)',{value:v('pass')}),field('ow-pin','PIN (4 sampai 6 angka)',{value:v('pin'),inputmode:'numeric',maxlength:6})),
+    !o&&legacyAvail&&el('label',{class:'chk'},el('input',{type:'checkbox',id:'ow-mig'}),' Pindahkan data lama browser ini (soal tersimpan, riwayat, dll.) ke akun ini'),
+    err,el('div',{class:'row'},btn('Batal',()=>{editId=null;sheet()}),btn('Simpan akun',save_,{class:'pri',id:'ow-save'})))];
+}
+function tabAdminPw(){
+  const err=el('div');
+  const go=async()=>{
+    const u=$('#ap-user').value.trim(),old=$('#ap-old').value,n=$('#ap-new').value,bad=t=>err.replaceChildren(msg('err',t));
+    if(adminPw(SYSD.admin.salt,old)!==SYSD.admin.pw)return bad('Password lama salah.');
+    if(!/^[A-Za-z0-9._-]{3,20}$/.test(u))return bad('Username 3 sampai 20 karakter: huruf, angka, titik, garis bawah, atau strip.');
+    if(SYSD.owners.some(x=>low(x.user)===low(u)))return bad('Username itu dipakai akun lain.');
+    if(n){if(n.length<6)return bad('Password baru minimal 6 karakter.');if(n!==$('#ap-new2').value)return bad('Ulangan password baru tidak sama.')}
+    SYSD.admin={user:u,salt:SYSD.admin.salt,pw:n?adminPw(SYSD.admin.salt,n):SYSD.admin.pw};await putSys('admin');closeSheet();toast('Data Admin disimpan.');
+  };
+  return [card('',el('p',{class:'mut'},'Kosongkan password baru bila hanya ingin mengganti username. Kalau password Admin lupa dan tidak ada cara masuk lain, data akun hanya bisa dipulihkan dari cadangan.'),
+    el('div',{class:'grid'},field('ap-user','Username Admin',{value:SYSD.admin.user,autocapitalize:'none'}),field('ap-old','Password lama',{type:'password'}),field('ap-new','Password baru',{type:'password'}),field('ap-new2','Ulangi password baru',{type:'password'})),
+    err,el('p',{},btn('Simpan',go,{class:'pri',id:'ap-save'})))];
+}
+function tabAllBackup(){
+  const restore=async file=>{if(!file)return;
+    let d;try{d=JSON.parse(await file.text())}catch{}
+    if(d?.app!=='cat-latihan'||d.kind!=='all'||!Array.isArray(d.owners))return toast('File itu bukan cadangan semua akun.');
+    ask('Pulihkan semua akun?',`${d.owners.length} akun dari cadangan ${d.date} dipulihkan. Akun dengan username yang sama akan diganti isinya.`,'Pulihkan',async()=>{
+      for(const x of d.owners){
+        if(!validBackup({app:'cat-latihan',data:x.data})||!x.account?.user||low(x.account.user)===low(SYSD.admin.user))continue;
+        let o=SYSD.owners.find(y=>low(y.user)===low(x.account.user));if(!o){o={id:newId(),created:now()};SYSD.owners.push(o)}
+        Object.assign(o,acctOf(x.account));await writeSpace(o.id,cleanData(x.data));
+      }
+      await putSys('owners');adminPage();toast('Akun dipulihkan.')})};
+  return [card('Cadangkan semua akun',el('p',{class:'mut'},'Satu file berisi semua akun Orang Tua dan Guru beserta datanya. Berguna untuk memindahkan semuanya ke perangkat lain.'),
+      btn('⬇ Unduh cadangan semua akun',async()=>{const owners=[];for(const o of SYSD.owners)owners.push({account:acctOf(o),data:await readSpace(o.id)});await save('Cadangan_CAT_Semua_Akun.json',JSON.stringify({app:'cat-latihan',v:2,kind:'all',date:now(),owners}))},{class:'pri',id:'all-backup'})),
+    card('Pulihkan semua akun',el('input',{type:'file',id:'all-restore',accept:'.json','aria-label':'File cadangan semua akun',onchange:e=>restore(e.target.files[0])}))];
+}
+
+/* ---------- pengaturan akun sendiri (Orang Tua / Guru) ---------- */
+function tabCreds(){
+  const o=curOwner(),errP=el('div'),errW=el('div');
+  const chPin=async()=>{const bad=t=>errP.replaceChildren(msg('err',t)),v=$('#newpin').value;
+    if($('#oldpin').value!==o.pin)return bad('PIN lama salah.');
+    if(!/^\d{4,6}$/.test(v))return bad('PIN baru harus 4 sampai 6 angka.');
+    if(v!==$('#newpin2').value)return bad('Ulangan PIN baru tidak sama.');
+    o.pin=v;await putSys('owners');closeSheet();toast('PIN diganti.')};
+  const chPw=async()=>{const bad=t=>errW.replaceChildren(msg('err',t)),v=$('#newpw').value;
+    if($('#oldpw').value!==o.pass)return bad('Password lama salah.');
+    if(!/^[A-Za-z0-9]{4,20}$/.test(v))return bad('Password 4 sampai 20 karakter, hanya huruf dan angka.');
+    if(v!==$('#newpw2').value)return bad('Ulangan password baru tidak sama.');
+    o.pass=v;await putSys('owners');closeSheet();toast('Password diganti.')};
+  const f=(id,l,m)=>field(id,l,{type:'password',...(m?{inputmode:'numeric',maxlength:6}:{})});
+  return [card('Ganti PIN',f('oldpin','PIN lama',1),f('newpin','PIN baru (4–6 angka)',1),f('newpin2','Ulangi PIN baru',1),errP,el('p',{},btn('Simpan PIN baru',chPin,{class:'pri',id:'pin-save'}))),
+    card('Ganti password masuk',f('oldpw','Password lama'),f('newpw','Password baru (huruf atau angka)'),f('newpw2','Ulangi password baru'),errW,el('p',{},btn('Simpan password baru',chPw,{id:'pw-save'})),
+      el('p',{class:'mut'},'Admin juga bisa melihat dan mengubah PIN dan password ini kalau kamu lupa.'))];
+}
+function tabProfile(){
+  const o=curOwner(),err=el('div');
+  const go=async()=>{const full=$('#pr-full').value.trim(),nick=$('#pr-nick').value.trim();
+    if(!full||!nick)return err.replaceChildren(msg('err','Nama panjang dan nama panggilan wajib diisi.'));
+    Object.assign(o,{full,nick,role:$('#pr-role').value});await putSys('owners');closeSheet();toast('Profil disimpan.')};
+  return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',ROLES.map(r=>[r,r]),o.role)),
+    el('p',{class:'mut'},'Username akun: '+o.user+' (diatur Admin).'),err,el('p',{},btn('Simpan profil',go,{class:'pri',id:'pr-save'})))];
 }
 /* ---------- unduh & prompt ---------- */
 async function save(filename,data){
@@ -1611,7 +1846,7 @@ function promptCard(){
     el('p',{class:'mut',id:'pf-uploadnote'},'Memilih "Upload file materi": lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
     out,el('p',{class:'mut'},'AI bisa salah. Periksa kunci dan pembahasan sebelum diberikan ke anak.'));
 }
-loadDB().then(async()=>{upgradeWrong();await seedDemoExam();home()});
+bootAuth().then(async()=>{upgradeWrong();await seedDemoExam();home()});
 </script>
 </body>
 </html>
