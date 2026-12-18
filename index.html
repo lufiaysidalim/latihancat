@@ -233,6 +233,10 @@ html[data-layout=portrait] .pfwide{grid-column:1/-1}
 /* layar materi bisa digulir */
 html:not([data-layout=portrait]) #pbox:has(.materi){overflow:auto}
 .materi{flex:0 0 auto}
+
+.sjrow{flex-wrap:nowrap;gap:.4rem;margin:.35rem 0}.sjrow input{flex:1;min-width:0}.sjrow button{flex:0 0 auto;min-width:2.4rem;padding:.4rem .6rem}
+.tiles.hub{grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+html[data-layout=pc] #app .tiles.hub{grid-template-columns:repeat(4,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -1060,6 +1064,7 @@ const PARENT=[
   ['soal','📚','Soal Tersimpan',()=>`${DB.bank.length} file · lihat, edit, hapus`],
   ['kunci','🔒','Kunci Pengaturan',()=>{const c=DB.config,n=Object.keys(c.lockDur).length+Object.keys(c.lockKkm).length+['lockShQ','lockShO'].filter(k=>c[k]!=null).length;return n?n+' pengaturan dikunci':'Belum ada yang dikunci'}],
   ['hapus','📈','Hasil Anak',()=>`${DB.history.length} hasil tersimpan`],
+  ['mapel','📖','Mata Pelajaran',()=>Object.keys(DB.config.subjects||{}).length?'Daftar sudah diatur':'Atur daftar per jenjang'],
   ['cadang','💾','Cadangan Data',()=>DB.config.lastBackup?'Terakhir '+DB.config.lastBackup:'Belum pernah dicadangkan'],
   ['pin','🔑','Ganti PIN',()=>'Ubah PIN orang tua']];
 function parentPage(){
@@ -1087,7 +1092,7 @@ function sheet(){
   const box=$('#sheet');if(!parentTab){box.hidden=true;return}
   const [,icon,title]=PARENT.find(p=>p[0]===parentTab),key=parentTab+'|'+editId;
   const keepTop=key===shownKey?$('#sheetbody')?.scrollTop:0;shownKey=key;
-  const fn={akun:tabAccounts,ujian:tabExams,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabPin}[parentTab];
+  const fn={akun:tabAccounts,ujian:tabExams,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabPin,mapel:tabSubjects}[parentTab];
   box.replaceChildren(el('div',{class:'sheetbox',role:'dialog','aria-modal':'true','aria-label':title},
     el('div',{class:'sheethead'},el('b',{},icon+' '+title),btn('✕',closeSheet,{class:'close',id:'sheet-close','aria-label':'Tutup'})),
     el('div',{id:'sheetbody'},...fn())));
@@ -1277,6 +1282,33 @@ function editorFor(bank,key){
   return out;
 }
 
+function tabSubjects(){
+  const levels=Object.keys(PF_SUBJECTS),draft={};
+  for(const l of levels)draft[l]=[...subjList(l)];
+  let lv=levels[0];const box=el('div'),err=el('div');
+  const draw=()=>{
+    const arr=draft[lv],nw=el('input',{type:'text',id:'sj-new',placeholder:'Nama mata pelajaran baru',autocomplete:'off','aria-label':'Mata pelajaran baru'});
+    const addIt=()=>{const v=nw.value.trim();if(!v)return;if(arr.some(x=>low(x)===low(v))){err.replaceChildren(msg('err','Mata pelajaran itu sudah ada.'));return}err.replaceChildren();arr.push(v);draw();$('#sj-new').focus()};
+    nw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addIt()}};
+    const mv=(i,d)=>()=>{const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];draw()};
+    box.replaceChildren(
+      el('div',{},el('label',{for:'sj-level'},'Jenjang'),el('select',{id:'sj-level',onchange:e=>{lv=e.target.value;err.replaceChildren();draw()}},levels.map(l=>el('option',{value:l,selected:l===lv},l)))),
+      el('p',{class:'mut'},arr.length+' mata pelajaran. Ubah nama langsung di kolom, urutkan dengan panah, hapus dengan ✕.'),
+      ...arr.map((s,i)=>el('div',{class:'row sjrow'},
+        el('input',{type:'text',value:s,'aria-label':'Mata pelajaran '+(i+1),onchange:e=>{const v=e.target.value.trim();if(!v){e.target.value=arr[i];return}arr[i]=v}}),
+        btn('▲',mv(i,-1),{'aria-label':'Naik',disabled:i===0}),btn('▼',mv(i,1),{'aria-label':'Turun',disabled:i===arr.length-1}),
+        btn('✕',()=>{arr.splice(i,1);draw()},{'aria-label':'Hapus',class:'red'}))),
+      el('div',{class:'row sjrow'},nw,btn('＋ Tambah',addIt,{id:'sj-add'})),
+      el('p',{},btn('Kembalikan daftar bawaan jenjang ini',()=>{draft[lv]=[...PF_SUBJECTS[lv]];draw()},{id:'sj-reset'})));
+  };
+  draw();
+  const save_=async()=>{
+    if(levels.some(l=>!draft[l].length))return err.replaceChildren(msg('err','Setiap jenjang minimal punya satu mata pelajaran.'));
+    const o={};for(const l of levels)if(JSON.stringify(draft[l])!==JSON.stringify(PF_SUBJECTS[l]))o[l]=draft[l];
+    DB.config.subjects=o;await put('config');closeSheet();toast('Daftar mata pelajaran disimpan.');
+  };
+  return [card('',el('p',{class:'mut'},'Daftar ini muncul di menu "Buat Soal dengan AI" untuk tiap jenjang. Pilihan "Lainnya…" tetap tersedia.'),box,err,el('p',{},btn('Simpan',save_,{class:'pri',id:'sj-save'})))];
+}
 function tabPin(){
   const err=el('div'),pin=(id,l)=>field(id,l,{type:'password',inputmode:'numeric',maxlength:6});
   const change=async()=>{
@@ -1497,6 +1529,7 @@ const PF_SUBJECTS={
  'SMP/MTs':['Bahasa Indonesia','Matematika','IPA','IPS','Bahasa Inggris','Pendidikan Pancasila','Pendidikan Agama dan Budi Pekerti','PJOK','Informatika','Seni dan Budaya','Prakarya','Bahasa Daerah (Muatan Lokal)','Al-Qur\'an Hadis (MTs)','Akidah Akhlak (MTs)','Fikih (MTs)','Sejarah Kebudayaan Islam (MTs)','Bahasa Arab (MTs)'],
  'SMA/MA':['Bahasa Indonesia','Matematika','Matematika Tingkat Lanjut','Bahasa Inggris','Fisika','Kimia','Biologi','Sejarah','Geografi','Ekonomi','Sosiologi','Antropologi','Pendidikan Pancasila','Pendidikan Agama dan Budi Pekerti','PJOK','Informatika','Seni Budaya','Prakarya dan Kewirausahaan','Bahasa dan Sastra Indonesia (Lanjut)','Bahasa Arab (MA)','Al-Qur\'an Hadis (MA)','Akidah Akhlak (MA)','Fikih (MA)','Sejarah Kebudayaan Islam (MA)'],
  'Umum':['Pengetahuan Umum','Bahasa Indonesia','Bahasa Inggris','Matematika','Logika dan Penalaran','Wawasan Kebangsaan','Sains Dasar','Literasi Digital']};
+const subjList=lv=>(DB.config.subjects&&DB.config.subjects[lv])||PF_SUBJECTS[lv];
 const PF_GRADES={'SD/MI':[1,6],'SMP/MTs':[7,9],'SMA/MA':[10,12]};
 function tplFor(c){
   const z=fflate.unzipSync(b64(TEMPLATE_B64)),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -1539,7 +1572,7 @@ function promptCard(){
     sGrade.value=f.grade;sGrade.disabled=!r;
   }
   function subjOpts(){
-    const list_=PF_SUBJECTS[f.level];
+    const list_=subjList(f.level);
     if(!list_.includes(f.subject)&&f.subject!=='__other')f.subject=list_.includes('Matematika')?'Matematika':list_[0];
     sSubj.replaceChildren(...list_.map(v=>el('option',{value:v,selected:v===f.subject},v)),el('option',{value:'__other',selected:f.subject==='__other'},'Lainnya…'));
     cOther.hidden=f.subject!=='__other';
