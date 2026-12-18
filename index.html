@@ -256,6 +256,14 @@ html[data-layout=pc] #app .tiles.hub{grid-template-columns:repeat(4,minmax(0,1fr
 .grid>div{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
 .grid.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 .grid input,.grid select{max-width:100%;box-sizing:border-box}
+.grid~p,.grid~.row{margin-top:1rem}.grid~div:empty{display:none}.grid~div:not(:empty):not(.row):not(.grid){margin-top:.8rem}
+.card>.row,.card .row{gap:.6rem;flex-wrap:wrap}
+.card>input+p,.card>input+.row{margin-top:.8rem}
+.card p:has(>button:only-child),.card p:has(>button+button){display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.tiles+p,.tiles+.row,.tiles+div:not(.tiles){margin-top:1rem}
+.sjrow{margin:.5rem 0}
+.tiles.hub+p{margin-top:1.1rem!important}
+.grid input:not([type=checkbox]),.grid select{height:2.95rem;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -1152,7 +1160,8 @@ for(const ev of ['pointerdown','keydown','input','wheel','touchmove'])addEventLi
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(!$('#drawer').hidden){$('#drawer').hidden=true;e.preventDefault()}
-    else if(!$('#sheet').hidden&&$('#modal').hidden){closeSheet();e.preventDefault()}
+    else if(!$('#modal').hidden){const c=[...$('#modal').querySelectorAll('button')].find(b=>/^(Batal|Tutup|Periksa Lagi|Tidak|Kembali)/i.test(b.textContent.trim()));if(c){c.click();e.preventDefault()}}
+    else if(!$('#sheet').hidden){closeSheet();e.preventDefault()}
     return;
   }
   if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.shiftKey||e.ctrlKey||e.altKey)return;
