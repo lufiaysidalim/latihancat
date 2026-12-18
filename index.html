@@ -1166,6 +1166,7 @@ function historyPage(){
 /* ---------- menu orang tua ---------- */
 let parentTab=null,shownKey='';
 const PARENT=[
+  ['profil','🪪','Profil',()=>`${curOwner().nick} · ${curOwner().role}`],
   ['akun','👦','Akun Anak / Murid',()=>`${DB.accounts.length} akun · password ${passOn()?'aktif':'nonaktif'}`],
   ['ujian','🎓','Soal Ujian',()=>`${DB.exams.length} ujian`],
   ['soal','📚','Soal Tersimpan',()=>`${DB.bank.length} file · lihat, edit, hapus`],
@@ -1174,8 +1175,7 @@ const PARENT=[
   ['hasilujian','📋','Hasil Ujian',()=>`${DB.results.filter(r=>!r.del).length} peserta ujian`],
   ['mapel','📖','Mata Pelajaran',()=>Object.keys(DB.config.subjects||{}).length?'Daftar sudah diatur':'Atur daftar per jenjang'],
   ['cadang','💾','Cadangan Data',()=>DB.config.lastBackup?'Terakhir '+DB.config.lastBackup:'Belum pernah dicadangkan'],
-  ['pin','🔑','PIN & Password',()=>'Ubah PIN dan password akunmu'],
-  ['profil','🪪','Profil',()=>`${curOwner().nick} · ${curOwner().role}`]];
+  ['pin','🔑','PIN & Password',()=>'Ubah PIN dan password akunmu']];
 const ADMIN=[['owners','👥','Akun Orang Tua & Guru',()=>'Buat dan atur akun'],['pubexam','🌐','Soal Ujian Umum',()=>'Upload & kelola, untuk semua orang'],['pubres','📋','Hasil Ujian Umum',()=>'Daftar peserta, unduh CSV'],['adminpw','🔐','Username & Password Admin',()=>'Admin: '+SESS.p.user],['allbackup','💾','Cadangan Semua Akun',()=>'Unduh atau pulihkan semua']];
 function parentPage(){
   if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin mengatur akun lewat Menu Admin.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
