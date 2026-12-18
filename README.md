@@ -22,9 +22,9 @@ Alamat itu bisa dibuka di HP dan komputer. Di HP, pilih menu browser **Tambahkan
 
 ## Hal penting
 
-- **Data tersimpan per browser dan per akun.** Tiap akun Orang Tua atau Guru punya simpanan sendiri (soal, riwayat, soal salah, akun anak). Ganti HP atau browser berarti data tidak ikut, kecuali dipulihkan dari file cadangan lewat **Masuk > Pulihkan akun dari cadangan**. Unduh cadangan berkala di **Pengaturan > Cadangan Data**.
+- **Data tersimpan di server (Supabase) per akun.** Tiap akun Orang Tua atau Guru punya simpanan sendiri (soal, riwayat, soal salah, akun anak) yang sama di semua perangkat. Perlu internet untuk masuk dan menyimpan. Tanpa masuk (tamu), semua menu tetap bisa dipakai tetapi tidak ada yang tersimpan. Paket gratis Supabase menjeda proyek yang tidak dipakai 1 minggu: aktifkan lagi lewat tombol Resume project di dashboard. Unduh cadangan berkala di **Pengaturan > Cadangan Data**.
 - **Jangan unggah data anak atau file cadangan ke repositori publik.** Repositori ini hanya berisi program dan contoh soal, tanpa data pribadi.
-- **Akun dan PIN dibuat oleh Admin.** Akun Admin bawaan: username `admin`, password `password1234` (tombol **Masuk** di kanan atas). Segera ganti password-nya di Menu Admin. Admin membuat akun Orang Tua atau Guru (username, password, PIN) di **Menu Admin**. Tanpa Masuk, semua menu tetap bisa dipakai tetapi tidak ada yang tersimpan. Semua ini hanya pengaman sederhana di browser, bukan keamanan tingkat tinggi.
+- **Akun dan PIN dibuat oleh Admin** di **Menu Admin** (tombol **Masuk** di kanan atas). Password dan PIN disimpan terenkripsi di server, jadi tidak bisa dilihat, hanya bisa diganti. Password Admin awal bersifat sementara dan wajib diganti saat masuk pertama.
 - Kalau soal ujian bersifat rahasia, jangan taruh file Excel-nya di repositori publik.
 
 ## Format soal Excel
