@@ -588,8 +588,8 @@ function ask(title,body,yes,fn,cancel='Batal'){
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ujian'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ortu','⚙️ Pengaturan'],['admin','🛡️ Menu Admin']];
-const MENU_OK=id=>{const r=SESS.role;if(id==='admin')return r==='admin';if(id==='ortu')return r!=='student';if(id==='profil')return r==='student';if(id==='lapmurid')return r==='owner';if(id==='lapujian')return r==='owner'||r==='admin';if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||r==='admin';return true};
+const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ujian'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
+const MENU_OK=id=>{const r=SESS.role;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil')return r==='student';if(id==='lapmurid')return r==='owner';if(id==='lapujian')return r==='owner'||r==='admin';if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||r==='admin';return true};
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
   TOOL=null;if(id!=='ortu'&&id!=='admin')parentOpen=false;
@@ -1275,16 +1275,12 @@ const PARENT=[
   ['onexam','🌐','Ujian Online',()=>'Soal di server, jadwal & PIN','online'],
   ['cadang','💾','Cadangan Data',()=>DB.config.lastBackup?'Terakhir '+DB.config.lastBackup:'Belum pernah dicadangkan'],
   ['pin','🔑','PIN & Password',()=>'Ubah PIN dan password akunmu']];
-const ADMIN=[['owners','👥','Akun Orang Tua, Guru & Dosen',()=>'Buat dan atur akun'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun guru/ortu/dosen'],['murid','🎒','Murid per Akun',()=>'Lihat dan atur murid tiap guru/ortu/dosen'],['pubexam','🌐','Soal Ujian Umum',()=>'Upload & kelola, untuk semua orang'],['mapel','📖','Mata Pelajaran',()=>'Daftar untuk semua pengguna'],['onexam','🌐','Ujian Online',()=>'Soal di server, jadwal & PIN'],['onlive','📡','Pantauan Langsung',()=>'Lihat peserta yang sedang ujian'],['onres','🧾','Hasil Ujian Online',()=>'Peserta, pulihkan & reset'],['owres','🗂','Hasil Ujian Semua Akun',()=>'Gabungan semua akun, untuk cetak PDF'],['pubres','📋','Hasil Ujian Umum',()=>'Daftar peserta, unduh CSV'],['adminpw','🔐','Username & Password Admin',()=>'Admin: '+SESS.p.user],['allbackup','💾','Cadangan Semua Akun',()=>'Unduh atau pulihkan semua']];
+const ADMGROUPS=[['Akun',['owners','murid','takeover']],['Soal dan ujian',['pubexam','onexam','mapel']],['Hasil',['owres']],['Data dan keamanan',['adminpw','pin','allbackup']]];
+const ADMIN=[['owners','👥','Akun Orang Tua, Guru & Dosen',()=>'Buat dan atur akun'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun guru/ortu/dosen'],['murid','🎒','Murid per Akun',()=>'Lihat dan atur murid tiap guru/ortu/dosen'],['pubexam','🌐','Soal Ujian Umum',()=>'Upload & kelola, untuk semua orang'],['mapel','📖','Mata Pelajaran',()=>'Daftar untuk semua pengguna'],['onexam','🌐','Ujian Online',()=>'Soal di server, jadwal & PIN'],['owres','🗂','Hasil Ujian Semua Akun',()=>'Gabungan semua akun, untuk cetak PDF'],['adminpw','🔐','Username & Password Admin',()=>'Admin: '+SESS.p.user],['pin','🔑','PIN Pengaturan',()=>'Ubah PIN untuk membuka Pengaturan'],['allbackup','💾','Cadangan Semua Akun',()=>'Unduh atau pulihkan semua']];
 function parentPage(){
-  if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin mengatur akun lewat Menu Admin.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
+  if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin memakai menu Pengaturan.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
   const OW=curOwner();
-  if(!parentOpen){
-    const err=el('div');
-    const go=async()=>{try{if(!(await api('cat_pin_check',{p_token:TOKEN,p_pin:$('#pin').value})))return err.replaceChildren(msg('err','PIN salah.'))}catch(e){return err.replaceChildren(msg('err',errText(e)))}parentOpen=true;parentPage()};
-    return page('Pengaturan',card('Masukkan PIN',el('p',{class:'mut'},`Akun: ${OW.nick} (${OW.role}). PIN dibuat oleh Admin.`),
-      el('div',{class:'grid'},field('pin','PIN',{type:'password',inputmode:'numeric',maxlength:6})),err,el('p',{},btn('Buka',go,{class:'pri',id:'unlock'}))));
-  }
+  if(!parentOpen)return pinGate('Pengaturan',parentPage);
   page('Pengaturan',
     ...HUBGROUPS.flatMap(([gt,keys])=>{const its=PARENT.filter(p=>keys.includes(p[0])&&(p[4]!=='online'||SESS.p?.can_online)).sort((x,y)=>keys.indexOf(x[0])-keys.indexOf(y[0]));
       return its.length?[el('h2',{class:'hubgrp'},gt),el('div',{class:'tiles hub'},...its.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';parentPage()},{id:'tab-'+k})))]:[]}),
@@ -1622,14 +1618,14 @@ async function enterSpace(){await loadSpace();upgradeWrong();await seedDemoExam(
 async function loginAs(token,p){
   setSess(token,p);store.set('cat.login',{token});parentOpen=false;
   try{await enterSpace()}catch(e){await logout(true);return toast(errText(e))}
-  if(SESS.role==='admin'&&p.must_change){parentTab='adminpw';editId=null;shownKey='';goto('admin');toast('Ganti password Admin dulu.');return}
+  if(SESS.role==='admin'&&p.must_change){parentOpen=true;parentTab='adminpw';editId=null;shownKey='';goto('admin');toast('Ganti password Admin dulu.');return}
   flushSub();loadInbox();startInboxTimer();goto('home');toast(SESS.role==='admin'?'Masuk sebagai Admin.':'Halo, '+(p.nick||p.full)+'!');
 }
 let TAKE=null;
 async function endTake(silent){
   if(!TAKE)return;const t=TOKEN,{admTok,admP}=TAKE;TAKE=null;$('#takebar')?.remove();
   api('cat_logout',{p_token:t}).catch(()=>{});
-  setSess(admTok,admP);parentOpen=false;parentTab=null;editId=null;
+  setSess(admTok,admP);parentOpen=true;parentTab=null;editId=null;
   try{await enterSpace()}catch(e){toast(errText(e))}
   goto('admin');if(!silent)toast('Kembali ke Admin.');
 }
@@ -1676,7 +1672,7 @@ function acctChip(){
   return btn(lab,SESS.role==='guest'?loginDialog:acctDialog,{id:'acct',class:'acct','aria-label':SESS.role==='guest'?'Masuk':'Akun'});
 }
 function gatePage(title,text,toAdmin){
-  page(title,card('',el('p',{},text),el('div',{class:'row'},toAdmin?btn('🛡️ Buka Menu Admin',()=>goto('admin'),{class:'pri',id:'gate-btn'}):btn('🔑 Masuk',loginDialog,{class:'pri',id:'gate-btn'}))));
+  page(title,card('',el('p',{},text),el('div',{class:'row'},toAdmin?btn('⚙️ Buka Pengaturan',()=>goto('admin'),{class:'pri',id:'gate-btn'}):btn('🔑 Masuk',loginDialog,{class:'pri',id:'gate-btn'}))));
 }
 const needLogin=title=>SESS.role==='admin'
   ?gatePage(title,'Akun Admin hanya untuk mengatur akun. Masuk dengan akun Orang Tua atau Guru untuk memakai fitur ini.',true)
@@ -1689,7 +1685,7 @@ function acctDialog(){
     el('h2',{},ad?'🛡️ Admin':'👤 '+o.nick),
     el('p',{},ad?'Kamu masuk sebagai Admin: membuat dan mengatur akun Orang Tua dan Guru.':`${o.full||o.nick} · ${o.role}. Username: ${o.user}`),
     el('div',{class:'row'},btn('Tutup',()=>m.hidden=true),
-      btn(ad?'Menu Admin':'Pengaturan',()=>goto(ad?'admin':'ortu'),{class:'pri',id:'acct-go'}),
+      btn('Pengaturan',()=>goto(ad?'admin':'ortu'),{class:'pri',id:'acct-go'}),
       btn('Keluar',()=>logout(),{class:'red',id:'acct-out'}))));
   m.hidden=false;
 }
@@ -1713,11 +1709,21 @@ function loginDialog(){
 }
 
 /* ---------- menu Admin ---------- */
+/* kunci PIN untuk menu Pengaturan (akun guru/ortu/dosen dan Admin) */
+function pinGate(title,after){
+  const err=el('div'),o=SESS.role==='admin'?{nick:'Admin',role:''}:curOwner();
+  const go=async()=>{try{if(!(await api('cat_pin_check',{p_token:TOKEN,p_pin:$('#pin').value})))return err.replaceChildren(msg('err','PIN salah.'))}catch(e){return err.replaceChildren(msg('err',e?.message==='tidak_boleh'&&SESS.role==='admin'?'PIN Admin belum aktif di server. Jalankan skrip Skrip_Supabase_PIN_Admin.sql di Supabase.':errText(e)))}parentOpen=true;after()};
+  page(title,card('Masukkan PIN',el('p',{class:'mut'},SESS.role==='admin'?'PIN awal Admin: 1234. Segera ganti di Pengaturan → PIN Pengaturan.':`Akun: ${o.nick} (${o.role}). PIN dibuat oleh Admin.`),
+    el('div',{class:'grid'},field('pin','PIN',{type:'password',inputmode:'numeric',maxlength:6})),err,el('p',{},btn('Buka',go,{class:'pri',id:'unlock'}))));
+  $('#pin').onkeydown=e=>{if(e.key==='Enter')go()};
+}
 function adminPage(){
   if(SESS.role!=='admin')return home();
-  page('Menu Admin',el('p',{class:'mut'},'Admin membuat akun Orang Tua dan Guru. Tiap akun punya simpanan sendiri: soal, riwayat, soal salah, dan cadangan. Data tersimpan di server, jadi sama di semua perangkat.'),
-    el('div',{class:'tiles hub'},ADMIN.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';adminPage()},{id:'tab-'+k}))),
-    el('p',{},btn('Keluar dari Admin',()=>logout(),{id:'lock'})));
+  if(!parentOpen)return pinGate('Pengaturan',adminPage);
+  page('Pengaturan',el('p',{class:'mut'},'Admin membuat akun Orang Tua, Guru, dan Dosen. Tiap akun punya simpanan sendiri: soal, riwayat, soal salah, dan cadangan. Data tersimpan di server, jadi sama di semua perangkat. Laporan ujian dan pantauan ada di daftar menu.'),
+    ...ADMGROUPS.flatMap(([gt,keys])=>{const its=keys.map(k=>ADMIN.find(x=>x[0]===k)).filter(Boolean);
+      return [el('h2',{class:'hubgrp'},gt),el('div',{class:'tiles hub'},...its.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';adminPage()},{id:'tab-'+k})))]}),
+    el('p',{},btn('🔒 Kunci kembali',()=>goto('home'),{id:'lock'})),el('p',{class:'mut'},'Menu terkunci sendiri bila tidak disentuh 10 menit.'));
   sheet();
 }
 let OWN_LIST=[];
@@ -1783,7 +1789,7 @@ function tabAdminPw(){
     catch(e){idle_(b);return bad(errText(e))}
     SESS.p.user=u;SESS.p.must_change=false;closeSheet();toast('Data Admin disimpan.');
   };
-  return [card('',must&&msg('warn','Ini password sementara. Ganti dulu sebelum memakai Menu Admin. Pakai password yang kuat (minimal 8 karakter) dan jangan dibagikan.'),
+  return [card('',must&&msg('warn','Ini password sementara. Ganti dulu sebelum memakai Pengaturan. Pakai password yang kuat (minimal 8 karakter) dan jangan dibagikan.'),
     el('p',{class:'mut'},'Kosongkan password baru bila hanya ingin mengganti username.'),
     el('div',{class:'grid g2'},field('ap-user','Username Admin',{value:SESS.p.user,autocapitalize:'none'}),field('ap-old','Password lama',{type:'password'}),field('ap-new','Password baru (min. 8 karakter)',{type:'password',autocomplete:'new-password'}),field('ap-new2','Ulangi password baru',{type:'password',autocomplete:'new-password'})),
     err,el('p',{},btn('Simpan',go,{class:'pri',id:'ap-save'})))];
@@ -1825,6 +1831,7 @@ function tabCreds(){
     if(v!==$('#newpw2').value)return errW.replaceChildren(msg('err','Ulangan password baru tidak sama.'));
     run('cat_change_pass',{p_old:$('#oldpw').value,p_new:v},errW,'Password diganti.','#pw-save')};
   const f=(id,l,m)=>field(id,l,{type:'password',...(m?{inputmode:'numeric',maxlength:6}:{})});
+  if(SESS.role==='admin')return [card('Ganti PIN Pengaturan',el('p',{class:'mut'},'PIN dipakai untuk membuka menu Pengaturan. Password masuk Admin diganti di Username & Password Admin.'),f('oldpin','PIN lama',1),f('newpin','PIN baru (4–6 angka)',1),f('newpin2','Ulangi PIN baru',1),errP,el('p',{},btn('Simpan PIN baru',chPin,{class:'pri',id:'pin-save'})))];
   return [card('Ganti PIN',f('oldpin','PIN lama',1),f('newpin','PIN baru (4–6 angka)',1),f('newpin2','Ulangi PIN baru',1),errP,el('p',{},btn('Simpan PIN baru',chPin,{class:'pri',id:'pin-save'}))),
     card('Ganti password masuk',f('oldpw','Password lama'),f('newpw','Password baru (huruf atau angka)'),f('newpw2','Ulangi password baru'),errW,el('p',{},btn('Simpan password baru',chPw,{id:'pw-save'})),
       el('p',{class:'mut'},'Kalau lupa PIN atau password, minta Admin menggantinya.'))];

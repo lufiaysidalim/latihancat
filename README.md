@@ -88,3 +88,7 @@ Urutan skrip SQL: CAT → Ujian_Umum → Dosen_Mapel → **Murid** → Ujian_Onl
 - **Laporan Ujian → Analisis Soal**: persen benar, kategori mudah/sedang/sulit, persen kosong, jawaban salah terbanyak, dan daya pembeda per soal, untuk ujian dan ujian online (CSV/PDF).
 - Pengaturan (PIN) dikelompokkan: Murid dan akun, Soal dan ujian, Aturan dan hasil, Data dan keamanan.
 - Urutan skrip SQL: CAT → Ujian_Umum → Dosen_Mapel → Murid → Ujian_Online → **Pengumuman** → Ambil_Alih → Lihat_Kredensial.
+
+### Pengaturan Admin berPIN
+
+Menu Admin digabung menjadi **Pengaturan** dan dikunci PIN seperti akun guru/ortu/dosen. PIN awal Admin 1234, diganti di Pengaturan → PIN Pengaturan. Jalankan `Skrip_Supabase_PIN_Admin.sql` paling akhir (setelah Lihat_Kredensial).
