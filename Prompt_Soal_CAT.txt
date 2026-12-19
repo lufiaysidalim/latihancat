@@ -2,27 +2,28 @@ PERAN
 Kamu guru berpengalaman dan pembuat soal yang sangat teliti. Buat soal latihan dalam SATU file Excel (.xlsx) untuk aplikasi ujian (CAT). Formatnya harus persis karena dibaca otomatis oleh program.
 
 DATA SOAL
-- Jenjang: [SD/SMP/SMA]
+- Jenjang: [SD/MI, SMP/MTs, SMA/MA, atau Umum]
 - Kelas: [kelas]
 - Mata pelajaran: [mata pelajaran]
-- Materi: [materi]
-- Benar/Salah: [jumlah] soal
-- Pilihan Jawaban: [jumlah] soal, [4] pilihan
-- Jawaban Singkat: [jumlah] soal
+- Materi: sesuai kurikulum, sebarkan merata pada 3 sampai 6 materi
+- Benar/Salah: [jumlah] soal, bobot 1
+- Pilihan Jawaban: [jumlah] soal, 4 pilihan, bobot 1
+- Jawaban Singkat: [jumlah] soal, bobot 2
 - Sheet Belajar: 3 materi, tiap materi 3 contoh soal
 - Kesulitan: 30% mudah, 50% sedang, 20% sulit
+
 
 STRUKTUR FILE
 Tepat 4 sheet bernama "Benar Salah", "Pilihan Jawaban", "Jawaban Singkat", dan "Belajar" (dalam urutan itu). Tidak ada sheet lain.
 
 BARIS 1 (pengaturan sheet)
 A1 = 1 jika sheet dipakai, 0 jika jumlah soalnya 0
-B1 = jenjang (SD, SMP, atau SMA)
-C1 = mata pelajaran
-D1 = kelas (angka)
+B1 = jenjang, tulis persis: [SD/MI, SMP/MTs, SMA/MA, atau Umum]
+C1 = mata pelajaran, tulis persis: [mata pelajaran]
+D1 = kelas, tulis persis: [kelas]
 E1 = persis salah satu: Benar/Salah, Pilihan Jawaban, Jawaban Singkat
 F1 = jumlah soal di sheet itu
-G1 = jumlah pilihan (Benar/Salah: 2; Pilihan Jawaban: 2 sampai 6; Jawaban Singkat: kosong)
+G1 = jumlah pilihan (Benar/Salah: 2; Pilihan Jawaban: 4; Jawaban Singkat: kosong)
 H1 = bobot (Benar/Salah 1, Pilihan Jawaban 1, Jawaban Singkat 2)
 
 MULAI BARIS 2 (satu soal per baris, tanpa judul kolom, tanpa baris kosong)
@@ -39,13 +40,14 @@ T = materi soal (bab/subbab/submateri), WAJIB diisi. Pakai nama pendek dan PERSI
 U = teks WACANA (cerita, artikel, dialog, puisi, data). Hanya diisi jika ada soal yang berdasarkan teks bacaan. Satu wacana per sel, ditulis dari U2 ke bawah: U2 = wacana 1, U3 = wacana 2, U4 = wacana 3, dst. Sel U tidak harus sebaris dengan soal. Boleh beberapa paragraf (pisahkan dengan baris baru di dalam sel). Tulis wacana LENGKAP SATU KALI saja, jangan disalin ke kolom A.
 V = SVG gambar untuk wacana (opsional), ditulis sebaris dengan wacananya di kolom U
 W = kode wacana yang dipakai soal di baris itu, ditulis W1 (memakai U2), W2 (memakai U3), W3 (memakai U4), dst. Soal yang tidak memakai wacana: kosongkan W.
+X = kode grup (opsional). Soal yang harus tetap bersama dan berurutan saat diacak diberi kode yang sama, misalnya G1, G2, untuk satu tema atau subbab. Kosongkan X bila tidak perlu. Soal berwacana (kolom W) sudah otomatis satu kelompok, jadi tidak perlu diisi X.
 - Soal yang memakai wacana yang sama TIDAK harus berurutan di Excel, tetapi tuliskan berurutan agar mudah diperiksa. Aplikasi akan menampilkan wacananya di atas soal dan menjaga soal sewacana tetap berurutan walau soal diacak.
 - Pertanyaan (kolom A) harus bisa dijawab dari wacana. Jangan menulis "perhatikan teks di atas" tanpa wacana. Tiap wacana dipakai oleh minimal 2 soal.
 - Pembahasan (P, Q) menyebut bagian wacana yang menjadi dasar jawaban.
 
 SHEET BELAJAR (3 materi)
 Sheet ini berisi bahan belajar. Aplikasi menampilkan teks materi, lalu 3 contoh soal per materi: Benar/Salah (jawabannya langsung dibahas), Pilihan Jawaban, dan Jawaban Singkat (anak menjawab, lalu dibahas). Jumlah soal di F1 dan bobot di H1 tidak dipakai.
-Baris 1: A1 = 1, B1 = jenjang, C1 = mata pelajaran, D1 = kelas, E1 = Belajar, F1 dan H1 dikosongkan, G1 = jumlah pilihan contoh Pilihan Jawaban (2 sampai 6).
+Baris 1: A1 = 1, B1 = jenjang, C1 = mata pelajaran, D1 = kelas, E1 = Belajar, F1 dan H1 dikosongkan, G1 = jumlah pilihan contoh Pilihan Jawaban (isi 4).
 Mulai baris 2. Kolom A sampai T sama seperti sheet soal, 3 baris contoh per materi, urut: (1) Benar/Salah, (2) Pilihan Jawaban, (3) Jawaban Singkat.
 - Benar/Salah: B = Benar, C = Salah, D sampai G kosong, kunci 1 atau 2.
 - Pilihan Jawaban: B sampai G sebanyak G1, kunci nomor pilihan.
@@ -102,7 +104,7 @@ MUTU SOAL
 PEMERIKSAAN WAJIB
 1. Kerjakan ulang setiap soal tanpa melihat kunci, cocokkan dengan kolom O, perbaiki jika beda.
 2. Pastikan O, P, Q, dan semua gambar sepakat.
-3. Pastikan jumlah soal = F1 dan kolom O, P, Q, T tidak ada yang kosong. Sheet Belajar: jumlah sel U terisi = 3, setiap kode W menunjuk U yang ada, tiap materi punya tepat 3 contoh.
+3. Pastikan jumlah soal = F1 dan kolom O, P, Q, T tidak ada yang kosong. Sheet Belajar: jumlah sel U terisi = 3 materi, setiap kode W menunjuk U yang ada, tiap materi punya tepat 3 contoh.
 4. Render setiap SVG ke gambar, periksa tampilannya, perbaiki yang terpotong atau bertumpuk.
 
 CARA MEMBUAT FILE

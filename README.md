@@ -45,3 +45,16 @@ Jalankan `Skrip_Supabase_Dosen_Mapel.sql` sekali di SQL Editor Supabase. Isinya 
 
 ## Banyak test dalam satu ujian
 Satu tipe soal boleh punya lebih dari satu sheet aktif. Isi sel I1 tiap sheet dengan nama test atau bab (misalnya Verbal, Numerik, Logika, Spasial). Tiap test punya waktu dan nilai minimal sendiri, dan nilai/pembahasan muncul setelah semua test selesai. Lihat `Contoh_Banyak_Test_TPA.xlsx`.
+
+## Ujian Online (v1)
+Jalankan sekali di Supabase SQL Editor (setelah tiga skrip lain): `Skrip_Supabase_Ujian_Online.sql`.
+Admin memberi izin per akun lewat tombol "🌐 Ujian Online: boleh". Pembuat mengunggah Excel soal, mengatur kode, jadwal (WIB), PIN tiap test, navigasi bebas/satu arah, pengawasan layar penuh + batas detik. Soal dan penilaian ada di server; peserta wajib online. Pantauan langsung belum ada.
+
+### Pembaruan Ujian Online
+- Waktu tiap test: aktif/nonaktif dengan kotak menit. Nonaktif tampil ∞. Timer biru, kuning, lalu merah di detik terakhir.
+- Batas keluar layar default 10 detik, hanya dihitung saat peserta mengerjakan soal, tidak di jeda antar test.
+- Kolom X di Excel (opsional) = kode grup. Soal sekode tetap berkelompok dan berurutan saat diacak. Wacana (kolom W) otomatis berkelompok.
+- Acak jawaban hanya untuk Pilihan Jawaban. Benar/Salah tetap Benar lalu Salah.
+- Pantauan langsung (menu 📡) untuk pembuat ujian dan admin.
+- Cetak / PDF di Hasil Ujian dan Hasil Ujian Online. Admin juga punya "Hasil Ujian Semua Akun".
+- Jalankan ulang `Skrip_Supabase_Ujian_Online.sql` di Supabase SQL Editor (aman diulang).
