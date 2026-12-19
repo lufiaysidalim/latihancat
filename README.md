@@ -35,3 +35,10 @@ Alamat itu bisa dibuka di HP dan komputer. Di HP, pilih menu browser **Tambahkan
 Lihat menu **Panduan & Template** di dalam aplikasi, atau buka `Template_Soal_CAT.xlsx`. Soal berwacana memakai kolom U (teks wacana), V (gambar wacana, opsional), dan W (kode wacana, misalnya W1).
 
 Sheet **Belajar** (opsional) berisi materi di kolom U dan 3 contoh soal per materi (kode materi di kolom W). Lihat template untuk contohnya.
+
+
+## Pengaturan tiap ujian
+Setiap soal ujian (akun guru/orang tua maupun admin) punya pengaturan: nilai kelulusan (aktif/nonaktif), tampilkan nilai ke peserta atau hanya disimpan untuk guru/orang tua/admin, dan tampilkan pembahasan setelah selesai atau tidak.
+
+## Pembaruan: peran Dosen & mata pelajaran dari Admin
+Jalankan `Skrip_Supabase_Dosen_Mapel.sql` sekali di SQL Editor Supabase. Isinya menambah peran Dosen dan menyimpan daftar mata pelajaran di server (diatur Admin, dipakai semua pengguna termasuk tamu). Jenjang kini: SD/MI, SMP/MTs, SMA/MA, S1, S2, S3, Umum.
