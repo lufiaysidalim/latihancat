@@ -42,3 +42,6 @@ Setiap soal ujian (akun guru/orang tua maupun admin) punya pengaturan: nilai kel
 
 ## Pembaruan: peran Dosen & mata pelajaran dari Admin
 Jalankan `Skrip_Supabase_Dosen_Mapel.sql` sekali di SQL Editor Supabase. Isinya menambah peran Dosen dan menyimpan daftar mata pelajaran di server (diatur Admin, dipakai semua pengguna termasuk tamu). Jenjang kini: SD/MI, SMP/MTs, SMA/MA, S1, S2, S3, Umum.
+
+## Banyak test dalam satu ujian
+Satu tipe soal boleh punya lebih dari satu sheet aktif. Isi sel I1 tiap sheet dengan nama test atau bab (misalnya Verbal, Numerik, Logika, Spasial). Tiap test punya waktu dan nilai minimal sendiri, dan nilai/pembahasan muncul setelah semua test selesai. Lihat `Contoh_Banyak_Test_TPA.xlsx`.
