@@ -588,12 +588,12 @@ function ask(title,body,yes,fn,cancel='Batal'){
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
-const MENU_OK=id=>{const r=SESS.role;if(r==='admin'&&['materi','belajar','ulangan','bank','riwayat','salah'].includes(id))return false;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil')return r==='student';if(id==='lapmurid')return r==='owner';if(id==='lapujian')return r==='owner'||r==='admin';if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||r==='admin';return true};
+const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['lapakun','📊 Laporan Hasil Akun Terdaftar'],['lapluar','📋 Laporan Hasil Di Luar Akun'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
+const MENU_OK=id=>{const r=SESS.role;if(r==='admin'&&['materi','belajar','ulangan','bank','riwayat','salah'].includes(id))return false;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil')return r==='student';if(id==='lapmurid')return r==='owner';if(id==='lapujian')return r==='owner';if(id==='lapakun'||id==='lapluar')return r==='admin';if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||r==='admin';return true};
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
   TOOL=null;if(id!=='ortu'&&id!=='admin')parentOpen=false;
-  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),online:onlinePage,bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,ortu:parentPage,admin:adminPage,profil:profilePage,lapmurid:()=>toolGo('lapmurid'),lapujian:()=>toolGo('lapujian'),pengumuman:()=>toolGo('pengumuman'),pantau:()=>toolGo('pantau')})[id]();
+  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),online:onlinePage,bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,ortu:parentPage,admin:adminPage,profil:profilePage,lapmurid:()=>toolGo('lapmurid'),lapujian:()=>toolGo('lapujian'),lapakun:()=>toolGo('lapakun'),lapluar:()=>toolGo('lapluar'),pengumuman:()=>toolGo('pengumuman'),pantau:()=>toolGo('pantau')})[id]();
   scrollTo(0,0);
 }
 function openMenu(){
@@ -1276,17 +1276,17 @@ const PARENT=[
   ['soal','📚','Soal Tersimpan',()=>`${DB.bank.length} file · lihat, edit, hapus`],
   ['kunci','🔒','Kunci Pengaturan',()=>{const c=DB.config,n=Object.keys(c.lockDur).length+Object.keys(c.lockKkm).length+['lockShQ','lockShO'].filter(k=>c[k]!=null).length;return n?n+' pengaturan dikunci':'Belum ada yang dikunci'}],
   ['hapus','📈','Hapus Hasil Uji Coba',()=>`${DB.history.filter(h=>!h.ext).length} hasil tersimpan`],
-  ['onexam','🌐','Ujian Online',()=>'Soal di server, jadwal & PIN','online'],
+  ['onexam','🌐','Ujian Online',()=>SESS.p?.can_online?'Tambah dan kelola ujian online':'Belum diaktifkan Admin'],
   ['cadang','💾','Cadangan Data',()=>DB.config.lastBackup?'Terakhir '+DB.config.lastBackup:'Belum pernah dicadangkan'],
   ['pin','🔑','PIN & Password',()=>'Ubah PIN dan password akunmu']];
-const ADMGROUPS=[['Akun',['owners','murid','takeover']],['Soal dan ujian',['pubexam','onexam','mapel']],['Hasil',['owres']],['Data dan keamanan',['adminpw','pin','allbackup']]];
-const ADMIN=[['owners','👥','Akun Orang Tua, Guru & Dosen',()=>'Buat dan atur akun'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun guru/ortu/dosen'],['murid','🎒','Murid per Akun',()=>'Lihat dan atur murid tiap guru/ortu/dosen'],['pubexam','🌐','Ujian Umum',()=>'Upload & kelola, untuk semua orang'],['mapel','📖','Mata Pelajaran',()=>'Daftar untuk semua pengguna'],['onexam','🌐','Ujian Online',()=>'Soal di server, jadwal & PIN'],['owres','🗂','Hasil Ujian Semua Akun',()=>'Gabungan semua akun, untuk cetak PDF'],['adminpw','🔐','Username & Password Admin',()=>'Admin: '+SESS.p.user],['pin','🔑','PIN Pengaturan',()=>'Ubah PIN untuk membuka Pengaturan'],['allbackup','💾','Cadangan Semua Akun',()=>'Unduh atau pulihkan semua']];
+const ADMGROUPS=[['Akun',['owners','murid','takeover']],['Soal dan Ujian',['pubexam','onexam','mapel']],['Data dan Keamanan',['adminpw','pin','allbackup']]];
+const ADMIN=[['owners','👥','Akun Orang Tua, Guru dan Dosen',()=>'Buat dan atur akun'],['murid','🎒','Akun Murid',()=>'Lihat dan kelola akun murid setiap akun orang tua, guru dan dosen'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke pengaturan akun orang tua, guru dan dosen'],['pubexam','🌐','Ujian Umum',()=>'Tambah dan kelola ujian umum'],['onexam','🌐','Ujian Online',()=>'Tambah dan kelola ujian online'],['mapel','📖','Mata Pelajaran',()=>'Tambah dan kelola daftar mata pelajaran'],['adminpw','🔐','Username dan Password',()=>'Kelola username dan password admin'],['pin','🔑','PIN',()=>'Kelola PIN masuk menu pengaturan admin'],['allbackup','💾','Cadangkan Semua Akun',()=>'Unduh dan pulihkan semua']];
 function parentPage(){
   if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin memakai menu Pengaturan.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
   const OW=curOwner();
   if(!parentOpen)return pinGate('Pengaturan',parentPage);
   page('Pengaturan',
-    ...HUBGROUPS.flatMap(([gt,keys])=>{const its=PARENT.filter(p=>keys.includes(p[0])&&(p[4]!=='online'||SESS.p?.can_online)).sort((x,y)=>keys.indexOf(x[0])-keys.indexOf(y[0]));
+    ...HUBGROUPS.flatMap(([gt,keys])=>{const its=PARENT.filter(p=>keys.includes(p[0])&&true).sort((x,y)=>keys.indexOf(x[0])-keys.indexOf(y[0]));
       return its.length?[el('h2',{class:'hubgrp'},gt),el('div',{class:'tiles hub'},...its.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';parentPage()},{id:'tab-'+k})))]:[]}),
     el('p',{},btn('🔒 Kunci kembali',()=>goto('home'),{id:'lock'})),
     el('p',{class:'mut'},'Menu terkunci sendiri bila tidak disentuh 10 menit.'));
@@ -1859,9 +1859,9 @@ function tabProfile(){
 const redraw=()=>TOOL?toolPage():SESS.role==='admin'?adminPage():parentPage();
 const PUBX={loaded:false,loading:false,err:'',list:[]};
 const PRES={loaded:false,loading:false,err:'',rows:[]};
-const RVS={ow:{code:'',q:'',showDel:false,limit:100,open:new Set()},pub:{code:'',q:'',showDel:false,limit:100,open:new Set()},my:{code:'',q:'',showDel:false,limit:100,open:new Set()}};
-const TOOL_TABS={lapmurid:['lapmurid','onres'],lapujian:['hasilujian','onres','pubres'],pengumuman:['pengumuman'],pantau:['onlive']};
-const sheetOpen=tab=>TOOL?(TOOL_TABS[TOOL]||[]).includes(tab):parentTab===tab&&$('#sheet')&&!$('#sheet').hidden;
+const RVS={ow:{code:'',q:'',showDel:false,limit:100,open:new Set()},pub:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubA:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubG:{code:'',q:'',showDel:false,limit:100,open:new Set()},my:{code:'',q:'',showDel:false,limit:100,open:new Set()}};
+const TOOL_TABS={lapmurid:['lapmurid','onres'],lapujian:['hasilujian','onres','pubres'],lapakun:['onres','pubres'],lapluar:['onres','pubres'],pengumuman:['pengumuman'],pantau:['onlive']};
+const sheetOpen=tab=>TOOL?(TOOL_TABS[TOOL]||[]).includes(tab):(parentTab===tab||(parentTab==='tamu'&&(tab==='pubres'||tab==='onres')))&&$('#sheet')&&!$('#sheet').hidden;
 /* gerbang pemuatan: tampilkan "memuat" / pesan galat sampai data siap */
 function gate(st,loader,what){
   if(st.loaded)return null;
@@ -1937,7 +1937,7 @@ function recordExam(rec,r,S){
 /* antrean kirim: bila offline, hasil disimpan di perangkat dan dikirim saat ada internet */
 const PUBQ='cat.pubq';let flushing=false;
 async function sendPub(code,res){
-  const q=store.get(PUBQ,[]);q.push({code,res});store.set(PUBQ,q);
+  const q=store.get(PUBQ,[]);q.push({code,res,tok:TOKEN||null});store.set(PUBQ,q);
   await flushPub();
   toast(store.get(PUBQ,[]).length?'Hasil belum terkirim ke guru. Akan dikirim otomatis saat ada internet.':'Hasil ujianmu sudah terkirim.');
 }
@@ -1946,7 +1946,7 @@ async function flushPub(){
   try{
     let q=store.get(PUBQ,[]);
     while(q.length){
-      try{await api('cat_pub_submit',{p_code:q[0].code,p_res:q[0].res})}
+      try{await api('cat_pub_submit',{p_code:q[0].code,p_res:q[0].res,p_token:q[0].tok||null})}
       catch(e){if(e?.message==='offline'||/terlalu_banyak|^http5/.test(e?.message||''))break}
       q=store.get(PUBQ,[]);q.shift();store.set(PUBQ,q);
     }
@@ -2031,7 +2031,7 @@ function resultsPanel(cfg,vs){
             r.del?btn('↩ Pulihkan',()=>act(()=>cfg.setDel([r.id],false)),{class:'rs-restore'}):btn('Hapus',()=>act(()=>cfg.setDel([r.id],true)),{class:'red rs-del'}),...(cfg.rowExtra?.(r,act)||[])),
           open&&el('div',{style:'flex-basis:100%'},detail(r)))
       }):[el('p',{class:'mut',id:'rs-empty'},'Belum ada data.')]),
-      show.length>shown.length&&el('p',{},btn(`Tampilkan lebih banyak (${show.length-shown.length})`,()=>{vs.limit+=100;drawList()},{id:'rs-more'})));
+      show.length>shown.length?el('p',{},btn(`Tampilkan lebih banyak (${show.length-shown.length})`,()=>{vs.limit+=100;drawList()},{id:'rs-more'})):'');
   }
   fillSel();
   box.append(el('div',{class:'grid g2'},el('div',{},el('label',{for:'rs-code'},'Kode ujian'),sel),el('div',{},el('label',{for:'rs-q'},'Cari'),q)),
@@ -2046,13 +2046,13 @@ async function loadPubRes(){
   catch(e){if(e?.message==='sesi_habis'){apiFail(e);PRES.loading=false;return}PRES.err='Gagal memuat hasil. '+errText(e)}
   PRES.loading=false;if(sheetOpen('pubres'))redraw();
 }
-function tabPubResults(){
+function tabPubResults(mode){
   const g=gate(PRES,loadPubRes,'hasil ujian umum');if(g)return g;
-  const cfg={file:'Hasil_Ujian_Umum',title:'Laporan Hasil Ujian Umum',rows:()=>PRES.rows,
+  const cfg={file:'Hasil_Ujian_Umum',title:mode==='acct'?'Laporan Hasil Ujian Umum (Akun Terdaftar)':mode==='guest'?'Laporan Hasil Ujian Umum (Di Luar Akun)':'Laporan Hasil Ujian Umum',rows:()=>mode==='acct'?PRES.rows.filter(r=>r.acct):mode==='guest'?PRES.rows.filter(r=>!r.acct):PRES.rows,
     async setDel(ids,del){try{await api('cat_pub_res_mark',{p_token:TOKEN,p_ids:ids,p_mode:del?'del':'restore'});ids.forEach(id=>{const r=PRES.rows.find(x=>x.id===id);if(r)r.del=del})}catch(e){apiFail(e,'Gagal menyimpan. ')}},
     async delAll(del,code){try{await api('cat_pub_res_mark',{p_token:TOKEN,p_ids:[],p_mode:del?'del_all':'restore_all',p_code:code});PRES.rows.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del})}catch(e){apiFail(e,'Gagal menyimpan. ')}},
     async reload(){PRES.loaded=false;PRES.err='';try{PRES.rows=await api('cat_pub_results',{p_token:TOKEN});PRES.loaded=true}catch(e){apiFail(e,'Gagal memuat. ')}}};
-  return [card('Peserta ujian umum',el('p',{class:'mut'},'Semua orang yang mengerjakan ujian umum, termasuk tamu tanpa akun. Hapus bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,RVS.pub))];
+  return [card('Peserta ujian umum',el('p',{class:'mut'},mode==='acct'?'Peserta ujian umum yang masuk dengan akun. Hapus bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian umum yang mengerjakan tanpa masuk akun. Hapus bersifat sementara: data bisa dikembalikan.':'Semua orang yang mengerjakan ujian umum, termasuk tamu tanpa akun. Hapus bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,mode==='acct'?RVS.pubA:mode==='guest'?RVS.pubG:RVS.pub))];
 }
 /* hasil ujian milik Guru / Orang Tua */
 function tabMyResults(){
@@ -2106,11 +2106,11 @@ async function flushSub(){
   store.set(SUBQ,rest);
 }
 
-/* berbagi kode soal ke guru/ortu/dosen lain: hanya kode, pengaturan tetap milik pemilik */
+/* berbagi kode soal ke guru/orang tua/dosen lain: hanya kode, pengaturan tetap milik pemilik */
 async function shareDialog(kind,code){
   const m=$('#modal'),err=el('div');let cur=[];
   try{cur=await api('cat_share_get',{p_token:TOKEN,p_kind:kind,p_code:code})}catch(e){return apiFail(e)}
-  const ta=el('textarea',{id:'sh-users',rows:3,placeholder:'username guru/ortu/dosen, pisahkan dengan koma'},cur.map(x=>x.user).join(', '));
+  const ta=el('textarea',{id:'sh-users',rows:3,placeholder:'username guru/orang tua/dosen, pisahkan dengan koma'},cur.map(x=>x.user).join(', '));
   const go=async()=>{
     const users=ta.value.split(/[\s,;]+/).filter(Boolean);
     try{const r=await api('cat_share_set',{p_token:TOKEN,p_kind:kind,p_code:code,p_users:users});
@@ -2119,12 +2119,12 @@ async function shareDialog(kind,code){
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Bagikan kode '+code),
-    el('p',{class:'mut'},kind==='paket'?'Murid milik guru/ortu/dosen yang kamu isi di sini bisa memakai kode belajar ini. Yang dibagikan hanya paketnya, hasilnya masuk ke daftar guru murid itu. Kosongkan untuk berhenti berbagi.':'Murid milik guru/ortu/dosen yang kamu isi di sini bisa mengerjakan kode ini. Yang dibagikan hanya kodenya. Waktu, nilai minimal, acak, dan pengaturan lain tetap milikmu. Hasilnya bisa dilihat kamu dan guru muridnya. Kosongkan untuk berhenti berbagi.'),
+    el('p',{class:'mut'},kind==='paket'?'Murid milik guru/orang tua/dosen yang kamu isi di sini bisa memakai kode belajar ini. Yang dibagikan hanya paketnya, hasilnya masuk ke daftar guru murid itu. Kosongkan untuk berhenti berbagi.':'Murid milik guru/orang tua/dosen yang kamu isi di sini bisa mengerjakan kode ini. Yang dibagikan hanya kodenya. Waktu, nilai minimal, acak, dan pengaturan lain tetap milikmu. Hasilnya bisa dilihat kamu dan guru muridnya. Kosongkan untuk berhenti berbagi.'),
     ta,err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'sh-save'}))));
   m.hidden=false;ta.focus();
 }
 
-/* kelola murid: dipakai guru/ortu/dosen (muridnya sendiri) dan Admin (pilih pemilik) */
+/* kelola murid: dipakai guru/orang tua/dosen (muridnya sendiri) dan Admin (pilih pemilik) */
 const STU={list:[],loaded:false,err:'',owner:null,edit:null};
 async function loadStu(){
   try{STU.list=await api('cat_students',{p_token:TOKEN,p_owner:SESS.role==='admin'?STU.owner:null});STU.loaded=true;STU.err=''}
@@ -2181,12 +2181,14 @@ function logAct(a){
 const TOOLS={
   lapmurid:['Laporan Murid',()=>tabLapMurid()],
   lapujian:['Laporan Ujian',()=>tabLapUjian()],
+  lapakun:['Laporan Hasil Akun Terdaftar',()=>tabLapAdmin('acct')],
+  lapluar:['Laporan Hasil Di Luar Akun',()=>tabLapAdmin('guest')],
   pantau:['Pantauan Ujian Online',()=>needOnline()||tabOnLive()],
   pengumuman:['Pengumuman',()=>tabNotice()]
 };
 TOOLS.lapujian[0]='Laporan Ulangan & Ujian';
 const needOnline=()=>SESS.role==='owner'&&!SESS.p?.can_online?[card('',el('p',{class:'mut'},'Ujian online belum diaktifkan untuk akunmu. Minta Admin mengaktifkannya.'))]:null;
-function toolGo(id){TOOL=id;toolPage()}
+function toolGo(id){TOOL=id;if(id==='lapakun'||id==='lapluar')LA.k='ujian';toolPage()}
 function toolPage(){const [t,fn]=TOOLS[TOOL];page(t,...fn());}
 
 /* laporan ujian: Ujian (kode di akun) dan Ujian Online */
@@ -2197,6 +2199,13 @@ function tabLapUjian(){
   const tabs=el('div',{class:'row'},!adm&&btn('📝 Ulangan',()=>{LU.k='ulangan';redraw()},{class:LU.k==='ulangan'?'pri':'',id:'lu-ulangan'}),btn(adm?'🎓 Ujian Umum':'🎓 Ujian',()=>{LU.k='ujian';redraw()},{class:LU.k==='ujian'?'pri':'',id:'lu-ujian'}),on&&btn('🌐 Ujian Online',()=>{LU.k='online';redraw()},{class:LU.k==='online'?'pri':'',id:'lu-online'}),btn('📊 Analisis Soal',()=>{LU.k='analisis';redraw()},{class:LU.k==='analisis'?'pri':'',id:'lu-analisis'}));
   const body=LU.k==='ulangan'&&!adm?tabLapUlangan():LU.k==='analisis'?tabItemAnalysis(on):LU.k==='online'&&on?tabOnResults():(adm?tabPubResults():tabMyResults());
   return [tabs,...body];
+}
+
+/* laporan Admin: hasil ujian umum dan ujian online buatan Admin, dipisah: akun terdaftar / di luar akun */
+const LA={k:'ujian'};
+function tabLapAdmin(mode){
+  const tabs=el('div',{class:'row'},btn('🎓 Ujian Umum',()=>{LA.k='ujian';redraw()},{class:LA.k==='ujian'?'pri':'',id:'la-ujian'}),btn('🌐 Ujian Online',()=>{LA.k='online';redraw()},{class:LA.k==='online'?'pri':'',id:'la-online'}));
+  return [tabs,...(LA.k==='online'?tabOnResults(mode):tabPubResults(mode))];
 }
 
 /* tabel -> CSV & PDF sederhana */
@@ -2352,7 +2361,7 @@ function tabNotice(){
   if(!adm&&!STU.loaded&&!STU.loading){STU.loading=true;loadStu().finally(()=>STU.loading=false)}
   if(!NT.sent){NT.sent=[];loadSent()}
   const people=adm?(NT.owners||[]).map(o=>({id:o.id,n:`${o.nick} · ${o.title}`})):STU.list.map(s=>({id:s.id,n:s.full+(s.no?' · '+s.no:'')}));
-  const who=adm?'akun guru/ortu/dosen':'murid';
+  const who=adm?'akun guru/orang tua/dosen':'murid';
   const err=el('div');
   const send=async()=>{
     const t=$('#nt-title').value.trim(),b=$('#nt-body').value;
@@ -2725,7 +2734,7 @@ function onReport(res,sav){
 /* ===== pembuat ujian online ===== */
 const ONX={loaded:false,loading:false,err:'',list:[],off:0};
 const ONRS={loaded:false,loading:false,err:'',rows:[]};
-const RVO={code:'',q:'',showDel:false,limit:100,open:new Set()};
+const RVO={code:'',q:'',showDel:false,limit:100,open:new Set()},RVOA={code:'',q:'',showDel:false,limit:100,open:new Set()},RVOG={code:'',q:'',showDel:false,limit:100,open:new Set()};
 async function loadOn(){
   ONX.loading=true;
   try{const l=await api('cat_on_list',{p_token:TOKEN});ONX.list=l;ONX.off=l[0]?l[0].now-Date.now():0;ONX.loaded=true}
@@ -2819,10 +2828,10 @@ function tabOnExams(){
       status,holder,el('p',{},btn('Simpan ujian online',add,{class:'pri',id:'o-add'}))),
     card('Daftar ujian online',...(ONX.list.length?ONX.list.map(row):[el('p',{class:'mut'},'Belum ada ujian online.')]),el('p',{},btn('⟳ Muat ulang',()=>{ONX.loaded=false;redraw()},{id:'o-reload'})))];
 }
-function tabOnResults(){
+function tabOnResults(mode){
   const g=gate(ONRS,loadOnRes,'hasil ujian online');if(g)return g;
   const mark=async(ids,mode,code)=>api('cat_on_res_mark',{p_token:TOKEN,p_ids:ids,p_mode:mode,p_code:code||null});
-  const cfg={file:'Hasil_Ujian_Online',title:'Laporan Hasil Ujian Online',rows:()=>ONRS.rows,
+  const cfg={file:'Hasil_Ujian_Online',title:mode==='acct'?'Laporan Hasil Ujian Online (Akun Terdaftar)':mode==='guest'?'Laporan Hasil Ujian Online (Di Luar Akun)':'Laporan Hasil Ujian Online',rows:()=>mode==='acct'?ONRS.rows.filter(r=>r.adm&&r.stu):mode==='guest'?ONRS.rows.filter(r=>r.adm&&!r.stu):ONRS.rows,
     async setDel(ids,del){try{await mark(ids,del?'del':'restore');ids.forEach(id=>{const r=ONRS.rows.find(x=>x.id===id);if(r)r.del=del})}catch(e){apiFail(e,'Gagal menyimpan. ')}},
     async delAll(del,code){try{await mark([],del?'del_all':'restore_all',code);ONRS.rows.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del})}catch(e){apiFail(e,'Gagal menyimpan. ')}},
     async reload(){ONRS.loaded=false;ONRS.err='';try{ONRS.rows=await api('cat_on_results',{p_token:TOKEN});ONRS.loaded=true}catch(e){apiFail(e,'Gagal memuat. ')}},
@@ -2832,7 +2841,7 @@ function tabOnResults(){
       return [r.st==='dq'&&btn('Pulihkan +5 mnt',()=>ctl('restore',5,'Peserta dipulihkan.'),{class:'rs-fix'}),
         (r.st==='running')&&btn('+5 menit',()=>ctl('extend',5,'Waktu ditambah 5 menit.'),{class:'rs-ext'}),
         btn('Reset',()=>ask('Reset peserta?',`${r.name} bisa mengerjakan ulang dari awal. Jawaban dan nilai sebelumnya dihapus permanen.`,'Reset',()=>ctl('reset',0,'Peserta direset.')),{class:'red rs-reset'})].filter(Boolean)}};
-  return [card('Peserta ujian online',el('p',{class:'mut'},'Semua peserta ujian online yang kamu buat (Admin melihat semua). Hapus bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,RVO))];
+  return [card('Peserta ujian online',el('p',{class:'mut'},mode==='acct'?'Peserta ujian online buatan Admin yang masuk dengan akun. Hapus':mode==='guest'?'Peserta ujian online buatan Admin yang mengerjakan tanpa masuk akun. Hapus':'Semua peserta ujian online yang kamu buat. Hapus bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,mode==='acct'?RVOA:mode==='guest'?RVOG:RVO))];
 }
 
 /* ===== pantauan langsung (pembuat ujian & admin) ===== */

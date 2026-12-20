@@ -96,3 +96,6 @@ Menu Admin digabung menjadi **Pengaturan** dan dikunci PIN seperti akun guru/ort
 ### Paket Belajar / Latihan / Ulangan dari guru
 
 Pengaturan → Soal → "Belajar, Latihan & Ulangan": guru upload sheet, memberi kode, memilih bagian yang boleh dipakai (Belajar, Latihan, Ulangan) dan mengatur Ulangan (waktu, nilai minimal, acak, nilai, pembahasan). Murid yang login mengisi kode di Mulai Belajar/Latihan/Ulangan. Ulangan dari file yang diupload murid sendiri diatur muridnya. Kode hanya untuk murid guru tersebut, kecuali dibagikan. Jalankan ulang `Skrip_Supabase_Murid.sql`.
+
+### Laporan hasil Admin
+Menu **Laporan Hasil Akun Terdaftar** dan **Laporan Hasil Di Luar Akun** (khusus Admin) memuat hasil Ujian Umum dan Ujian Online buatan Admin, dipisah antara peserta yang masuk dengan akun dan yang tidak. Hasil ujian buatan guru/orang tua/dosen dilihat pemiliknya di **Laporan Ulangan & Ujian**. Jalankan ulang `Skrip_Supabase_Ujian_Umum.sql` dan `Skrip_Supabase_Ujian_Online.sql`.
