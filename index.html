@@ -945,7 +945,7 @@ function examForm(pre,secsIn,set,opt={}){
   const onoff=(id,label,v,ch)=>{const e=select(pre+id,label,[['1','Aktif'],['0','Nonaktif']],v?'1':'0');if(ch)e.querySelector('select').onchange=ch;return e};
   const kkGrid=el('div',{class:'grid'},[...types,'all'].map(k=>field(pre+'k-'+k,k==='all'?'Nilai akhir':LB[k],{type:'number',min:0,max:100,value:examKkm(set,k)})));
   const rvBox=yesNo('rv','Tampilkan pembahasan soal setelah selesai',set.showScore!==false&&set.showReview);
-  const kf=opt.kelas?kelasField(pre+'kelas',opt.kelas===true?[]:opt.kelas):null;
+  const kf=null;
   const syncRv=()=>{const off=node.querySelector('#'+pre+'sn').value==='0',sel=rvBox.querySelector('select');if(off)sel.value='0';sel.disabled=off};
   const node=el('div',{},el('div',{class:'grid'},types.map(t=>TB[t].node)),el('h2',{style:'margin-top:14px'},'Nilai minimal kelulusan'),
     onoff('kk','Nilai kelulusan',set.kkmOn!==false,()=>{kkGrid.hidden=node.querySelector('#'+pre+'kk').value==='0'}),kkGrid,
@@ -954,7 +954,7 @@ function examForm(pre,secsIn,set,opt={}){
     el('div',{class:'grid'},yesNoSn(),rvBox),
     el('p',{class:'mut'},'Kalau nilai tidak ditampilkan, peserta hanya melihat bahwa jawabannya terkirim. Nilai dan rincian jawaban tetap tersimpan untuk guru, orang tua, atau admin.'),
     opt.tries?el('div',{},el('h2',{style:'margin-top:14px'},'Percobaan'),select(pre+'tr','Boleh mengerjakan berapa kali',[['0','Tidak dibatasi'],['1','1 kali'],['2','2 kali'],['3','3 kali'],['5','5 kali'],['10','10 kali']],String(set.tries||0)),el('p',{class:'mut'},'Laporan menampilkan nilai tertinggi tiap murid, selain semua percobaannya.')):null,
-    opt.kelas?kf.node:null);
+    null);
   function yesNoSn(){const e=yesNo('sn','Tampilkan nilai kepada peserta',set.showScore!==false);e.querySelector('select').onchange=syncRv;return e}
   kkGrid.hidden=set.kkmOn===false;syncRv();
   const get=id=>node.querySelector('#'+pre+id).value;
@@ -2836,7 +2836,7 @@ function tabPaket(){
       btn(p.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{p.hold=!p.hold;await put('paket');toast(p.hold?'Paket ditahan. Murid tidak bisa memakai kode ini sampai dilanjutkan.':'Paket dilanjutkan.');redraw()},{class:'hold-btn'}),
       btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'})));
   const F=PK.f||(PK.f={sort:'new',q:'',mapel:'',kelas:'',st:''}),box=el('div',{id:'pk-list'});
-  const mapels=[...new Set(DB.paket.map(p=>p.subject).filter(Boolean))].sort(cmpT),klsAll=[...new Set(DB.paket.flatMap(p=>p.kelas||[]))].sort(cmpT);
+  const mapels=[...new Set(DB.paket.map(p=>p.subject).filter(Boolean))].sort(cmpT),klsAll=[];
   const drawList=()=>{
     const q=low(F.q),f=DB.paket.filter(p=>(!F.mapel||p.subject===F.mapel)&&(!F.kelas||!(p.kelas||[]).length||(p.kelas||[]).includes(F.kelas))&&(!F.st||(F.st==='hold'?!!p.hold:!p.hold))&&(!q||low(`${p.code} ${p.title||''} ${p.subject||''}`).includes(q)));
     const rows=sortBy(f,F.sort,{name:p=>p.title||p.subject||p.code,time:p=>DB.paket.length-DB.paket.indexOf(p)}).map(mkRow);
@@ -2854,7 +2854,7 @@ function tabPaket(){
 function paketForm(p){
   const err=el('div'),status=el('div',{id:'pk-status'}),cur=p?.modes||{materi:true,belajar:true,ulangan:true};
   let book=p?{sections:p.sections,lessons:p.lessons||[],lessonMeta:p.lessonMeta||[],errors:[],warns:[]}:null;PK.fileName=p?.fileName||'';
-  const setBox=el('div',{id:'pk-set'});let ef=null;const kf=kelasField('pk-kelas',p?.kelas||[]);
+  const setBox=el('div',{id:'pk-set'});let ef=null;
   const drawSet=()=>{ef=null;if(!book||book.errors.length||!book.sections.length){setBox.replaceChildren(el('p',{class:'mut'},'Pengaturan Ulangan (waktu, nilai minimal, acak, nilai dan pembahasan) muncul setelah file yang berisi soal diupload.'));return}
     ef=examForm('pk-',book.sections,examSet({set:p?.set}),{tries:true});setBox.replaceChildren(el('h3',{},'Pengaturan Ulangan dari kode ini'),el('p',{class:'mut'},'Berlaku untuk murid yang memakai kode ini dan tidak bisa mereka ubah. Ulangan dari file yang diupload murid sendiri tetap diatur muridnya.'),ef.node)};
   const showB=()=>{drawSet();status.replaceChildren();if(book&&!book.errors.length)status.append(msg('good',`✔ ${metaText(metaOf(book))} · ${countOf(book)} soal · ${book.lessons?.length||0} materi`));
@@ -2872,7 +2872,7 @@ function paketForm(p){
     if((md.belajar||md.ulangan)&&!book.sections.length)return bad('Latihan atau Ulangan dicentang, tapi file ini belum punya soal.');
     if(JSON.stringify(book).length>1500000)return bad('File terlalu besar (maksimal sekitar 1,5 MB data soal).');
     let st=null;if(ef){st=ef.read();if(typeof st==='string'&&md.ulangan)return bad(st);if(typeof st==='string')st=null}
-    const rec={code,kelas:kf.read(),set:st,title:$('#pk-title').value.trim(),added:p?.added||now(),fileName:PK.fileName,modes:md,...metaOf(book),sections:book.sections,lessons:book.lessons||[],lessonMeta:book.lessonMeta||[]};
+    const rec={code,kelas:[],set:st,title:$('#pk-title').value.trim(),added:p?.added||now(),fileName:PK.fileName,modes:md,...metaOf(book),sections:book.sections,lessons:book.lessons||[],lessonMeta:book.lessonMeta||[]};
     if(p)DB.paket=DB.paket.map(x=>x.code===p.code?rec:x);else DB.paket.unshift(rec);
     const b=$('#pk-save');busy(b,'Menyimpan…');await put('paket');idle_(b);PK.edit=null;redraw();toast('Paket disimpan.');
   };
@@ -2881,7 +2881,7 @@ function paketForm(p){
     el('h3',{},'Bagian yang boleh dipakai murid'),
     ...PKMODES.map(([k,l])=>el('label',{class:'chk',style:'display:block;padding:.3rem 0'},el('input',{type:'checkbox',id:'pk-m-'+k,checked:!!cur[k]}),' '+l)),
     el('p',{class:'mut'},'Contoh: hanya Belajar dan Ulangan, maka setelah belajar murid langsung ke Ulangan tanpa pilihan Latihan. Kode ini juga bisa dipakai hanya untuk Latihan.'),
-    kf.node,setBox,err,el('div',{class:'row'},btn('Batal',()=>{PK.edit=null;redraw()}),btn('Simpan',save_,{class:'pri',id:'pk-save'})))];
+    setBox,err,el('div',{class:'row'},btn('Batal',()=>{PK.edit=null;redraw()}),btn('Simpan',save_,{class:'pri',id:'pk-save'})))];
 }
 /* di halaman Mulai Belajar / Latihan / Ulangan milik murid */
 function paketCard(mode,show){
@@ -3372,7 +3372,7 @@ function onForm(pre,secs,ex){
   const watch=select(pre+'watch','Pengawasan layar penuh & pindah tab',[['1','Aktif'],['0','Nonaktif']],set.watch?'1':'0');
   const lim=field(pre+'lim','Batas keluar layar (detik) sebelum didiskualifikasi',{type:'number',min:3,max:60,value:set.limit??10});
   const acc=select(pre+'acc','Siapa yang boleh ikut',SESS.role==='admin'?[['umum','Siapa saja yang punya kode dan PIN (ujian dari Admin terbuka untuk umum)']]:[['murid','Murid saja (punya akun, di bawah akunmu atau akun yang kamu bagikan)'],['umum','Siapa saja yang punya kode dan PIN (tamu boleh)']],ex.set?.access||(ex.id||SESS.role==='admin'?'umum':'murid'));
-  const kf=SESS.role==='admin'?null:kelasField(pre+'kelas',ex.set?.kelas||[]);
+  const kf=null;
   const pins=secs.map((s,i)=>field(pre+'pin'+i,`PIN ${secLabel(s)}`,{inputmode:'numeric',maxlength:6,placeholder:ex.id?'kosongkan = tidak diubah':'4 sampai 6 angka'}));
   const part1=el('div',{},el('div',{class:'grid g2'},code,title,open,close),el('p',{class:'mut'},'Peserta memasukkan PIN test pertama saat mulai, lalu PIN test berikutnya saat pindah test. PIN tidak bisa dilihat lagi setelah disimpan.'),el('div',{class:'grid g2'},pins));
   const part2=el('div',{},el('h2',{style:'margin-top:14px'},'Pengaturan'),f.node,
