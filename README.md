@@ -108,3 +108,10 @@ Menu **Laporan Hasil Akun Terdaftar** dan **Laporan Hasil Di Luar Akun** (khusus
 - **Rekap orang tua:** Laporan Murid, Rekap untuk Orang Tua (PDF), satu halaman per anak, dengan catatan guru.
 - **Mode ringan:** hasil ulangan murid yang gagal terkirim disimpan di perangkat dan dikirim otomatis saat ada internet.
 - Jalankan ulang `Skrip_Supabase_Murid.sql` lalu `Skrip_Supabase_Ujian_Online.sql`.
+
+## Pindah murid, naik kelas, cadangan otomatis, rumus Fisika dan Kimia
+
+- **Pindah Murid** (Admin, Pengaturan > Akun): pilih akun asal, centang murid (atau "Pilih kelas"), pilih akun tujuan (Guru, Orang Tua, atau Dosen), kelas baru opsional. Nilai murid ikut pindah.
+- **Naik Kelas** (Admin, Pengaturan > Akun): isi kelas baru untuk tiap kelas, atau tekan tombol isi otomatis (7A jadi 8A). Semua berubah serentak.
+- **Cadangan otomatis**: tiap 7 hari, saat aplikasi dibuka, data akun (murid maupun Guru/Orang Tua/Dosen) disalin ke akun sendiri. Disimpan 2 salinan terakhir. Tombol "Buat salinan sekarang" dan "Pulihkan" ada di Profil (murid) atau Pengaturan > Cadangan (pemilik akun). Jalankan ulang `Skrip_Supabase_Murid.sql`.
+- **Rumus Fisika dan Kimia**: selain Matematika. Kimia memakai `$\ce{H2O}$`, `$\ce{2H2 + O2 -> 2H2O}$`, `$\ce{SO4^2-}$`, `$\ce{N2 + 3H2 <=> 2NH3}$`. Fisika: satuan tegak `$5\ \mathrm{m\,s^{-2}}$`. Contoh: `Contoh_Fisika.xlsx`, `Contoh_Kimia.xlsx`. Prompt AI sudah memuat aturannya.
