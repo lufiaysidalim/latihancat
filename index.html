@@ -730,8 +730,8 @@ function start(mode,picked){
     const code=v('code');
     let ex=null,lookErr='';
     if(mode==='ujian'&&code){
-      ex=DB.exams.find(x=>low(x.code)===low(code));
-      if(!ex&&isStu()){try{const r=await api('cat_student_find_exam',{p_token:TOKEN,p_code:code});if(r.found)ex=r.exam;else if(r.kelas)lookErr='Kode ini khusus untuk kelas lain.'}catch(e){}}
+      ex=isStu()?null:DB.exams.find(x=>low(x.code)===low(code));
+      if(!ex&&isStu()){try{const r=await api('cat_student_find_exam',{p_token:TOKEN,p_code:code});if(r.found)ex=r.exam;else if(r.hold)lookErr='Ujian ini sedang ditahan. Coba lagi nanti.';else if(r.kelas)lookErr='Kode ini khusus untuk kelas lain.'}catch(e){ex=DB.exams.find(x=>low(x.code)===low(code)&&!x.hold)||null}}
       if(!ex){const nx=$('#next1');if(nx)nx.disabled=true;try{const r=await findPublic(code);ex=r.exam;lookErr=r.err||lookErr}finally{if(nx)nx.disabled=false}}
     }
     const needPass=!isStu()&&passOn()&&!(ex&&ex.pub);
@@ -1613,9 +1613,10 @@ function tabExams(pub){
   };
   const row=b=>{
     const box=el('div',{class:'item exam-item'}),set=examSet(b);
-    const view=()=>box.replaceChildren(el('div',{},el('b',{},'Kode: '+b.code),bankInfo(b),
+    const view=()=>box.replaceChildren(el('div',{},el('b',{},'Kode: '+b.code),b.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),bankInfo(b),
         el('div',{class:'mut'},`${b.sections.map(x=>secLabel(x)+' '+durText(examDur(examSet(b),sk(x)))).join(' · ')} · minimal ${examKkm(examSet(b),'all')} · acak soal ${examSet(b).shQ?'ya':'tidak'} · acak jawaban ${examSet(b).shO?'ya':'tidak'}`)),
       el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),!pub&&btn('🔗 Bagikan',()=>shareDialog('ujian',b.code),{class:'share'}),btn('✏️ Edit soal',()=>{editId=b.id;redraw()},{class:'open'}),
+        btn(b.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{const old=!!b.hold;b.hold=!old;if(!(pub?await persist(b):(await put('exams'),true))){b.hold=old;return}view();toast(b.hold?'Ujian ditahan. Tidak bisa dikerjakan sampai dilanjutkan.':'Ujian dilanjutkan.')},{class:'hold-btn'}),
         btn('Hapus',()=>ask(`Hapus ujian ${b.code}?`,'Hasil yang sudah dikerjakan tetap ada.','Hapus',()=>{if(pub){pubDelete(b)}else{DB.exams=DB.exams.filter(x=>x.id!==b.id);put('exams');redraw()}}),{class:'red'})));
     const edit=()=>{
       const f=examForm('e-',b.sections,examSet(b),pub?{}:{tries:true,kelas:b.kelas||true}),err=el('div');
@@ -1971,6 +1972,7 @@ async function findPublic(code){
   const builtin=()=>{const d=DEMOS.find(x=>x.code===code.trim());return d?demoExam(d):null};
   try{
     const r=await api('cat_pub_get',{p_code:code});
+    if(r.found&&r.hold)return {exam:null,err:'Ujian ini sedang ditahan. Coba lagi nanti.'};
     if(r.found)return {exam:{...r.exam,pub:true}};
     if(!r.seeded){const b=builtin();if(b)return {exam:b}}
     return {exam:null};
@@ -2634,8 +2636,9 @@ const PKMODES=[['materi','📘 Belajar'],['belajar','📖 Latihan'],['ulangan','
 const modeText=md=>PKMODES.filter(([k])=>md?.[k]).map(x=>x[1].slice(3)).join(' + ')||'-';
 function tabPaket(){
   if(PK.edit)return paketForm(PK.edit==='new'?null:DB.paket.find(p=>p.code===PK.edit));
-  const rows=DB.paket.map(p=>el('div',{class:'item'},el('div',{},el('b',{},`${p.title||p.subject||p.code}`),el('div',{class:'mut'},`Kode: ${p.code} · ${modeText(p.modes)}`),el('div',{class:'mut'},`${countOf(p)} soal · ${p.lessons?.length||0} materi · ${p.subject||'-'}${kls(p.grade)}`)),
+  const rows=DB.paket.map(p=>el('div',{class:'item'},el('div',{},el('b',{},`${p.title||p.subject||p.code}`),p.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),el('div',{class:'mut'},`Kode: ${p.code} · ${modeText(p.modes)}`),el('div',{class:'mut'},`${countOf(p)} soal · ${p.lessons?.length||0} materi · ${p.subject||'-'}${kls(p.grade)}`)),
     el('div',{class:'row'},btn('Ubah',()=>{PK.edit=p.code;PK.book=null;redraw()},{class:'pk-edit'}),btn('🔗 Bagikan',()=>shareDialog('paket',p.code),{class:'share'}),
+      btn(p.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{p.hold=!p.hold;await put('paket');toast(p.hold?'Paket ditahan. Murid tidak bisa memakai kode ini sampai dilanjutkan.':'Paket dilanjutkan.');redraw()},{class:'hold-btn'}),
       btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'}))));
   return [card('Belajar, Latihan & Ulangan',el('p',{class:'mut'},'Upload sheet seperti biasa, beri kode, lalu pilih bagian yang boleh dipakai. Murid yang masuk (login) mengisi kode itu di menu Mulai Belajar, Latihan, atau Ulangan. Hanya murid di bawah akunmu yang bisa memakai kode, kecuali kamu bagikan ke akun lain. Ulangan diatur sendiri oleh murid saat mulai.'),
     btn('＋ Tambah paket',()=>{PK.edit='new';PK.book=null;PK.fileName='';redraw()},{class:'pri',id:'pk-add'}),...(rows.length?rows:[el('p',{class:'mut'},'Belum ada paket.')]))];
@@ -2679,7 +2682,7 @@ function paketCard(mode,show){
     const code=$('#pk-code').value.trim();if(!code)return out.replaceChildren(msg('err','Isi kodenya dulu.'));
     out.replaceChildren(msg('warn','Mencari…'));
     let r;try{r=await api('cat_student_find_paket',{p_token:TOKEN,p_code:code})}catch(e){return out.replaceChildren(msg('err',errText(e)))}
-    if(!r.found)return out.replaceChildren(msg('err',r.kelas?'Kode ini khusus untuk kelas lain.':`Kode tidak ditemukan. Tanyakan kepada ${teacher}.`));
+    if(!r.found)return out.replaceChildren(msg('err',r.hold?`Kode ini sedang ditahan oleh ${teacher}. Coba lagi nanti.`:r.kelas?'Kode ini khusus untuk kelas lain.':`Kode tidak ditemukan. Tanyakan kepada ${teacher}.`));
     const pk=r.paket;
     if(!pk.modes?.[mode])return out.replaceChildren(msg('err',`Kode ini tidak untuk ${{materi:'Belajar',belajar:'Latihan',ulangan:'Ulangan'}[mode]}. Yang tersedia: ${modeText(pk.modes)}.`));
     const b={sections:pk.sections||[],lessons:pk.lessons||[],lessonMeta:pk.lessonMeta||[],errors:[],warns:[]};
@@ -2754,7 +2757,7 @@ function termFix(root){
 new MutationObserver(ms=>{if(!termCtx())return;for(const m of ms)for(const nd of m.addedNodes)if(nd.nodeType===1||nd.nodeType===3)termFix(nd)}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- UJIAN ONLINE (CBT): soal & nilai di server ---------- */
-Object.assign(ERR,{kode_tidak_ada:'Kode ujian tidak ditemukan.',ujian_nonaktif:'Ujian ini sedang dinonaktifkan.',belum_dibuka:'Ujian belum dibuka.',sudah_ditutup:'Ujian sudah ditutup.',
+Object.assign(ERR,{kode_tidak_ada:'Kode ujian tidak ditemukan.',ujian_nonaktif:'Ujian ini sedang ditahan. Coba lagi nanti.',belum_dibuka:'Ujian belum dibuka.',sudah_ditutup:'Ujian sudah ditutup.',
   data_kurang:'Nama, No. Absen, dan Sekolah / Universitas / Institusi wajib diisi.',terlalu_sering:'Terlalu banyak percobaan PIN. Tunggu 1 menit.',
   sesi_ada:'Nama dan nomor ini sudah memulai ujian. Lanjutkan dari perangkat yang tadi dipakai, atau minta pengawas mengatur ulang.',
   sudah_mengerjakan:'Nama dan nomor ini sudah mengerjakan ujian ini.',pin_salah:'PIN salah.',pin_diblokir:'PIN salah 5 kali. Tunggu 1 menit.',
@@ -2785,7 +2788,7 @@ function onlinePage(){
   const show=i=>{
     info=i;out.replaceChildren();
     if(!i.found)return out.replaceChildren(msg('err','Kode ujian tidak ditemukan.'));
-    const msgs={belum:`Ujian belum dibuka. Dibuka ${fmtWib(i.open)}.`,tutup:`Ujian sudah ditutup (${fmtWib(i.close)}).`,nonaktif:'Ujian ini sedang dinonaktifkan.'};
+    const msgs={belum:`Ujian belum dibuka. Dibuka ${fmtWib(i.open)}.`,tutup:`Ujian sudah ditutup (${fmtWib(i.close)}).`,nonaktif:'Ujian ini sedang ditahan. Coba lagi nanti.'};
     const rows=i.secs.map((s,k)=>[`${k+1}. ${s.name}`,TYPE[s.type],`${s.n} soal`,s.dur?s.dur+' menit':'Tanpa batas']);
     out.append(card(i.title,el('p',{class:'mut'},`Waktu ujian: ${fmtWib(i.open)} sampai ${fmtWib(i.close)}`),table(['Test','Tipe','Jumlah','Waktu'],rows),
       el('ul',{},el('li',{},i.set.nav==='one'?'Soal hanya bisa dikerjakan maju. Kamu tidak bisa kembali ke soal sebelumnya.':'Kamu bisa kembali ke soal sebelumnya dan memakai kotak nomor soal selama masih dalam satu test.'),
@@ -3030,7 +3033,7 @@ async function loadOnRes(){
   catch(e){if(e?.message==='sesi_habis'){apiFail(e);ONRS.loading=false;return}ONRS.err='Gagal memuat hasil. '+errText(e)}
   ONRS.loading=false;if(sheetOpen('onres'))redraw();
 }
-const onState=x=>{const n=Date.now()+ONX.off;return !x.active?'Nonaktif':n<x.open?'Terjadwal':n>x.close?'Selesai':'Berlangsung'};
+const onState=x=>{const n=Date.now()+ONX.off;return !x.active?'Ditahan':n<x.open?'Terjadwal':n>x.close?'Selesai':'Berlangsung'};
 /* form pengaturan: dipakai untuk ujian baru dan mengubah ujian */
 function onForm(pre,secs,ex){
   const set=examSet({set:ex.set||{}}),f=examForm(pre+'f-',secs,set);
@@ -3092,7 +3095,7 @@ function tabOnExams(){
       el('div',{class:'mut'},`${x.secs.map(s=>`${s.name} (${s.n} soal, ${s.dur?s.dur+' mnt':'tanpa batas'})`).join(' · ')}`),
       el('div',{class:'mut'},`Peserta: ${x.n_all} · berjalan ${x.n_run} · didiskualifikasi ${x.n_dq} · navigasi ${x.set.nav==='one'?'satu arah':'bebas'} · pengawasan ${x.set.watch?'aktif ('+x.set.limit+' dtk)':'nonaktif'}${SESS.role==='admin'?' · pembuat '+x.owner:''}`)),
       el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),SESS.role==='owner'&&btn('🔗 Bagikan',()=>shareDialog('online',x.code),{class:'share'}),btn('📡 Pantau',()=>{LV.code=x.code;parentTab='onlive';shownKey='';redraw()},{class:'live'}),btn('📋 Hasil',()=>{RVO.code=x.code;parentTab='onres';shownKey='';redraw()},{class:'open'}),
-        btn(x.active?'⏸ Nonaktifkan':'▶ Aktifkan',()=>save(x,{active:!x.active}),{class:'tog'}),
+        btn(x.active?'⏸ Tahan':'▶ Lanjutkan',()=>save(x,{active:!x.active}),{class:'tog'}),
         btn('Hapus',()=>ask(`Hapus ujian ${x.code}?`,`Ujian beserta ${x.n_all} data peserta dan hasilnya dihapus dari server dan tidak bisa dikembalikan. Unduh CSV hasilnya dulu bila perlu.`,'Hapus',async()=>{try{await api('cat_on_delete',{p_token:TOKEN,p_id:x.id});ONX.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e)}}),{class:'red'})));
     const save=async(x,patch,extra)=>{
       try{const res=await api('cat_on_save',{p_token:TOKEN,p_exam:{id:x.id,code:x.code,title:x.title,open_at:new Date(x.open).toISOString(),close_at:new Date(x.close).toISOString(),set:x.set,...patch},p_pins:extra||x.secs.map(()=>'')});
