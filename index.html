@@ -142,7 +142,7 @@ html[data-layout=portrait] .nav button{font-size:.8rem;padding:.7rem 0}
 #sheetbody .card{padding:.8rem;margin-bottom:.7rem}
 #sheetbody input[type=file]{max-width:100%}
 /* satu ukuran standar untuk semua pop up (awal, konfirmasi, password, pilih soal) */
-.modal>.card,.modal>.card.wide{width:min(28rem,calc(100vw - 1.5rem));max-width:none;height:min(31rem,calc(100vh - 1.5rem));height:min(31rem,calc(100dvh - 1.5rem));max-height:none;margin:0;padding:1.2rem;display:flex;flex-direction:column;overflow:auto;text-align:center}
+.modal>.card,.modal>.card.wide{width:min(28rem,calc(100vw - 1.5rem));max-width:none;height:auto;min-height:min(24rem,calc(100dvh - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow-y:auto;margin:0;padding:1.2rem;display:flex;flex-direction:column;overflow:auto;text-align:center}
 .modal>.card>*{flex:0 0 auto}
 .modal>.card>h2{font-size:1.25rem}
 .modal>.card>:first-child{margin-top:auto}
@@ -1499,6 +1499,7 @@ function tabDelete(){
   return [results,
     card('Riwayat & soal salah per anak',...(names.length?names.map(([k,n])=>item(n,`${DB.history.filter(h=>low(h.name)===k).length} ulangan · ${activeItems(DB.wrong[k]).length} soal salah`,
       del(`Hapus riwayat ${n}?`,()=>{DB.history=DB.history.filter(h=>low(h.name)!==k);delete DB.wrong[k];put('history');put('wrong')}))):[el('p',{class:'mut'},'Kosong.')])),
+    card('Ujian umum',el('p',{class:'mut'},'Hasil uji coba ujian umum (termasuk yang kamu kerjakan sendiri) dihapus di Laporan Ulangan & Ujian, tab Ujian.'),btn('Buka laporan ujian',()=>{LU.k='ujian';toolGo('lapujian')},{id:'del-ujian'})),
     card('Ujian online',el('p',{class:'mut'},'Hasil uji coba ujian online (termasuk yang kamu kerjakan sendiri) dihapus di Laporan Ulangan & Ujian, tab Ujian Online. Hasil yang dihapus bisa dibuang permanen dari sana.'),btn('Buka laporan ujian online',()=>{LU.k='online';toolGo('lapujian')},{id:'del-online'})),
     card('Pengerjaan yang belum selesai',store.get(SKEY)?item(store.get(SKEY).info.name,store.get(SKEY).meta,del('Hapus pengerjaan ini?',()=>store.del(SKEY))):el('p',{class:'mut'},'Tidak ada.'))];
 }
