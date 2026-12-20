@@ -588,7 +588,7 @@ function ask(title,body,yes,fn,cancel='Batal'){
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ujian'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
+const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ujian'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
 const MENU_OK=id=>{const r=SESS.role;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil')return r==='student';if(id==='lapmurid')return r==='owner';if(id==='lapujian')return r==='owner'||r==='admin';if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||r==='admin';return true};
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
@@ -1762,9 +1762,12 @@ function ownerForm(o){
       field('ow-full','Nama panjang',{value:v('full')}),field('ow-nick','Nama panggilan',{value:v('nick')}),
       select('ow-role','Sebagai',ROLES.map(r=>[r,r]),o?o.title:ROLES[0]),
       field('ow-user','Username',{value:v('user'),autocapitalize:'none'}),
-      field('ow-pass',o?'Password baru (kosongkan bila tidak diganti)':'Password (huruf atau angka)',{autocomplete:'new-password'}),
-      field('ow-pin',o?'PIN baru (kosongkan bila tidak diganti)':'PIN (4 sampai 6 angka)',{inputmode:'numeric',maxlength:6,autocomplete:'off'})),
-    o&&credBox(o),err,el('div',{class:'row'},btn('Batal',()=>{editId=null;sheet()}),btn('Simpan akun',save_,{class:'pri',id:'ow-save'})))];
+      ...(o?[]:[field('ow-pass','Password (huruf atau angka)',{autocomplete:'new-password'}),field('ow-pin','PIN (4 sampai 6 angka)',{inputmode:'numeric',maxlength:6,autocomplete:'off'})])),
+    o&&credBox(o),
+    o&&el('div',{},btn('🔄 Reset password / PIN',()=>{$('#rs-box').hidden=!$('#rs-box').hidden},{id:'rs-btn'}),
+      el('div',{id:'rs-box',hidden:true,class:'grid',style:'margin-top:8px'},el('p',{class:'mut'},'Hanya untuk mengganti, misalnya bila akun lupa. Kosongkan yang tidak ingin diganti.'),
+        field('ow-pass','Password baru',{autocomplete:'new-password'}),field('ow-pin','PIN baru',{inputmode:'numeric',maxlength:6,autocomplete:'off'}))),
+    err,el('div',{class:'row'},btn('Batal',()=>{editId=null;sheet()}),btn('Simpan akun',save_,{class:'pri',id:'ow-save'})))];
 }
 /* password dan PIN aktif akun (hanya Admin; setiap lihat dicatat) */
 function credBox(o){
@@ -1772,7 +1775,7 @@ function credBox(o){
   const show=btn('👁 Lihat password & PIN aktif',async()=>{
     try{const c=await api('cat_admin_creds',{p_token:TOKEN,p_id:o.id});
       out.replaceChildren(el('div',{},'Password: ',el('b',{id:'cred-pass'},c.pass||'(belum tercatat)')),el('div',{},'PIN: ',el('b',{id:'cred-pin'},c.pin||'(belum tercatat)')),
-        (!c.pass||!c.pin)&&el('div',{class:'mut'},'Yang belum tercatat bisa diisi dengan mengetik password atau PIN baru di atas lalu menyimpan akun.'),
+        (!c.pass||!c.pin)?el('div',{class:'mut'},'Yang belum tercatat: tekan Reset password / PIN di bawah, isi yang baru, lalu simpan akun.'):'',
         el('div',{class:'mut'},'Jaga kerahasiaan. Tampilan ini dicatat.'));
     }catch(e){apiFail(e)}},{id:'cred-show'});
   return el('div',{class:'card',style:'margin-top:12px'},el('b',{},'Kredensial aktif'),el('div',{class:'row',style:'margin:6px 0'},show,btn('Sembunyikan',()=>out.replaceChildren('Tersembunyi.'),{id:'cred-hide'})),out);
