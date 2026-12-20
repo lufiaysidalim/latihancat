@@ -92,3 +92,7 @@ Urutan skrip SQL: CAT → Ujian_Umum → Dosen_Mapel → **Murid** → Ujian_Onl
 ### Pengaturan Admin berPIN
 
 Menu Admin digabung menjadi **Pengaturan** dan dikunci PIN seperti akun guru/ortu/dosen. PIN awal Admin 1234, diganti di Pengaturan → PIN Pengaturan. Jalankan `Skrip_Supabase_PIN_Admin.sql` paling akhir (setelah Lihat_Kredensial).
+
+### Paket Belajar / Latihan / Ulangan dari guru
+
+Pengaturan → Soal → "Belajar, Latihan & Ulangan": guru upload sheet, memberi kode, memilih bagian yang boleh dipakai (Belajar, Latihan, Ulangan) dan mengatur Ulangan (waktu, nilai minimal, acak, nilai, pembahasan). Murid yang login mengisi kode di Mulai Belajar/Latihan/Ulangan. Ulangan dari file yang diupload murid sendiri diatur muridnya. Kode hanya untuk murid guru tersebut, kecuali dibagikan. Jalankan ulang `Skrip_Supabase_Murid.sql`.
