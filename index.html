@@ -576,7 +576,7 @@ async function api(fn,args={}){
   if(!r.ok)throw new Error(j?.message||'http'+r.status);
   return j;
 }
-const ERR={batas_murid:'Batas akun murid sudah tercapai. Minta Admin menaikkan batasnya.',terlalu_besar:'Data terlalu besar untuk disimpan. Hapus soal atau riwayat yang tidak dipakai.',kuota_penuh:'Kuota penyimpanan ujian ini penuh. Hubungi pembuat ujian.',penuh_guru:'Penyimpanan hasil di akun guru penuh. Hubungi gurumu.',offline:'Tidak bisa terhubung ke server. Periksa internet. Kalau internet normal, proyek Supabase mungkin sedang dijeda: aktifkan lagi dari dashboard Supabase.',sesi_habis:'Sesi sudah habis. Masuk lagi.',terlalu_banyak:'Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.',login_gagal:'Username atau password salah.',tidak_boleh:'Akun ini tidak diizinkan.',khusus_murid:'Ujian ini khusus murid yang punya akun. Masuk dulu lewat tombol Masuk.',bukan_murid_ujian:'Akunmu tidak terdaftar untuk ujian ini.',bukan_kelas:'Ujian ini khusus untuk kelas lain.',soal_tidak_ada:'Kode soal itu tidak ada di akunmu.',kunci_salah:'Data itu tidak bisa diubah dari akun ini.',akun_tidak_ada:'Akun tidak ditemukan.',username_dipakai:'Username itu sudah dipakai.',format:'Isian belum sesuai aturan.',format_password:'Password 4 sampai 20 karakter, hanya huruf dan angka.',format_pin:'PIN harus 4 sampai 6 angka.',wajib_password_pin:'Password dan PIN wajib diisi untuk akun baru.',lama_salah:'Password atau PIN lama salah.',wajib_ganti:'Password awal wajib diganti dulu.'};
+const ERR={alasan_wajib:'Isi alasannya dulu.',batas_murid:'Batas akun murid sudah tercapai. Minta Admin menaikkan batasnya.',terlalu_besar:'Data terlalu besar untuk disimpan. Hapus soal atau riwayat yang tidak dipakai.',kuota_penuh:'Kuota penyimpanan ujian ini penuh. Hubungi pembuat ujian.',penuh_guru:'Penyimpanan hasil di akun guru penuh. Hubungi gurumu.',offline:'Tidak bisa terhubung ke server. Periksa internet. Kalau internet normal, proyek Supabase mungkin sedang dijeda: aktifkan lagi dari dashboard Supabase.',sesi_habis:'Sesi sudah habis. Masuk lagi.',terlalu_banyak:'Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.',login_gagal:'Username atau password salah.',tidak_boleh:'Akun ini tidak diizinkan.',khusus_murid:'Ujian ini khusus murid yang punya akun. Masuk dulu lewat tombol Masuk.',bukan_murid_ujian:'Akunmu tidak terdaftar untuk ujian ini.',bukan_kelas:'Ujian ini khusus untuk kelas lain.',soal_tidak_ada:'Kode soal itu tidak ada di akunmu.',kunci_salah:'Data itu tidak bisa diubah dari akun ini.',akun_tidak_ada:'Akun tidak ditemukan.',username_dipakai:'Username itu sudah dipakai.',format:'Isian belum sesuai aturan.',format_password:'Password 4 sampai 20 karakter, hanya huruf dan angka.',format_pin:'PIN harus 4 sampai 6 angka.',wajib_password_pin:'Password dan PIN wajib diisi untuk akun baru.',lama_salah:'Password atau PIN lama salah.',wajib_ganti:'Password awal wajib diganti dulu.'};
 const errText=e=>ERR[e?.message]||'Terjadi kesalahan: '+(e?.message||e);
 function apiFail(e,prefix=''){
   if(e?.message==='sesi_habis'&&SESS.role!=='guest'){store.del('cat.login');TOKEN=null;SESS={role:'guest'};Object.assign(DB,DB0());canSave=false;toast('Sesi sudah habis. Silakan masuk lagi.');goto('home');return}
@@ -665,6 +665,14 @@ function sortBy(list,key,g){
 }
 const searchBox=(id,cur,ph,cb)=>el('div',{},el('label',{for:id},'Cari'),el('input',{type:'text',id,value:cur||'',placeholder:ph,autocomplete:'off',oninput:e=>cb(e.target.value)}));
 function toast(text){const t=el('div',{class:'toast',role:'status'},text);document.body.append(t);setTimeout(()=>t.remove(),3500)}
+const WHYS=['Gangguan internet atau listrik','Perangkat bermasalah','Tidak sengaja keluar layar atau salah klik','Sakit atau izin','Soal atau pengaturan ujian bermasalah','Lainnya'];
+function reasonDialog(title,body,yes,fn){
+  const m=$('#modal'),close=()=>m.hidden=true,err=el('div');
+  const sel=select('rs-sel','Alasan',WHYS.map(x=>[x,x]),WHYS[0]),note=field('rs-note','Keterangan (wajib bila alasannya Lainnya)',{maxlength:200});
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},title),el('p',{},body),sel,note,err,el('div',{class:'row'},btn('Batal',close),
+    btn(yes,()=>{const a=$('#rs-sel').value,n=$('#rs-note').value.trim();if(a==='Lainnya'&&n.length<3)return err.replaceChildren(msg('err','Tulis keterangannya dulu.'));close();fn(n?`${a}: ${n}`:a)},{class:'pri',id:'yes'}))));
+  m.hidden=false;
+}
 function ask(title,body,yes,fn,cancel='Batal'){
   const m=$('#modal');const close=()=>m.hidden=true;
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},title),el('p',{},...[].concat(body).flatMap((t,k)=>k?[el('br'),el('br'),t]:[t])),el('div',{class:'row'},
@@ -1503,7 +1511,7 @@ function tabDelete(){
   const hist=k=>DB.history.filter(h=>isOwnH(h)&&(k==='ujian'?h.kind==='ujian':h.kind!=='ujian')).slice().reverse().map(h=>({id:h.id,a:`${h.subject||'(tanpa nama)'} · kode ${h.code||'-'} · nilai ${fmt(h.score)}`,b:h.date}));
   const gone=ids=>{forget(new Set(ids));parentPage()};
   const on=(ONRS.rows||[]).filter(r=>isOwnOn(r)&&!r.del).map(r=>({id:r.id,a:`Kode ${r.code} · nilai ${fmt(r.score)}`,b:`${tgl(r.taken)} ${jam(r.taken).slice(0,5)}`}));
-  const goneOn=async ids=>{try{await api('cat_on_res_mark',{p_token:TOKEN,p_ids:ids,p_mode:'del',p_code:null});(ONRS.rows||[]).forEach(r=>{if(ids.includes(r.id))r.del=true});parentPage()}catch(e){apiFail(e,'Gagal menghapus. ')}};
+  const goneOn=async ids=>{try{await api('cat_on_res_mark',{p_token:TOKEN,p_ids:ids,p_mode:'del',p_code:null});await api('cat_on_res_mark',{p_token:TOKEN,p_ids:ids,p_mode:'purge',p_code:null});ONRS.rows=(ONRS.rows||[]).filter(r=>!ids.includes(r.id));parentPage()}catch(e){apiFail(e,'Gagal menghapus. ')}};
   const U=hist('ulangan'),J=hist('ujian');
   return [info,
     section('Ulangan',U,r=>gone([r.id]),()=>gone(U.map(r=>r.id)),'Belum ada hasil ulangan.'),
@@ -3023,40 +3031,38 @@ function tabPeringkat(){
 
 
 /* ===== Evaluasi dan Penataan (menu biasa, tanpa PIN): kendala murid saat mengerjakan ===== */
-const EV={code:''};
+const EV={code:'',hist:[]};
+async function loadEvHist(){try{EV.hist=await api('cat_eval_history',{p_token:TOKEN})}catch(e){}}
 function tabEvaluasi(){
   if(!STU.loaded&&!STU.loading){STU.loading=true;loadStu().finally(()=>STU.loading=false)}
-  if(!EV.loaded&&!EV.loading){EV.loading=true;loadTryR().finally(()=>{EV.loading=false;EV.loaded=true;if(TOOL==='evaluasi')redraw()})}
+  if(!EV.loaded&&!EV.loading){EV.loading=true;Promise.all([loadTryR(),loadEvHist()]).finally(()=>{EV.loading=false;EV.loaded=true;if(TOOL==='evaluasi')redraw()})}
   const canOn=SESS.p?.can_online;
   if(canOn&&!ONRS.loaded&&!ONRS.loading)loadOnRes().then(()=>{if(TOOL==='evaluasi')redraw()});
-  const lim=[...DB.exams.filter(x=>examSet(x).tries>0).map(x=>({code:x.code,kind:'ujian',n:examSet(x).tries,hold:!!x.hold})),
-    ...(DB.paket||[]).filter(p=>p.set?.tries>0).map(p=>({code:p.code,kind:'ulangan',n:p.set.tries,hold:false}))];
-  const kindT=k=>k==='ujian'?'Ujian':'Ulangan';
-  const reset=async(sid,l,name)=>{try{await api('cat_try_reset',{p_token:TOKEN,p_student:sid,p_code:l.code,p_kind:l.kind});EV.loaded=false;toast(`Percobaan ${name} pada kode ${l.code} direset.`);redraw()}catch(e){apiFail(e)}};
+  const lim=[...DB.exams.filter(x=>examSet(x).tries>0).map(x=>({code:x.code,kind:'ujian',n:examSet(x).tries})),
+    ...(DB.paket||[]).filter(p=>p.set?.tries>0).map(p=>({code:p.code,kind:'ulangan',n:p.set.tries}))];
+  const kindT=k=>k==='ujian'?'Ujian':k==='ulangan'?'Ulangan':'Ujian online';
+  const reset=async(sid,l,name,why)=>{try{await api('cat_try_reset',{p_token:TOKEN,p_student:sid,p_code:l.code,p_kind:l.kind,p_reason:why});EV.loaded=false;toast(`Percobaan ${name} pada kode ${l.code} direset.`);redraw()}catch(e){apiFail(e)}};
   if(lim.length&&!lim.some(l=>l.code+l.kind===EV.code))EV.code=lim[0].code+lim[0].kind;
   const cur=lim.find(l=>l.code+l.kind===EV.code);
   const stuRows=cur?(STU.list||[]).map(s=>({s,used:triesUsed(cur.code,cur.kind,s.id)})).filter(x=>x.used>0).sort((a,b)=>(b.used>=cur.n)-(a.used>=cur.n)||cmpT(a.s.full,b.s.full)):[];
-  const full=lim.reduce((n,l)=>n+(STU.list||[]).filter(s=>triesUsed(l.code,l.kind,s.id)>=l.n).length,0);
-  const c1=card('Percobaan murid',
-    el('p',{class:'mut'},'Kalau murid kehabisan kesempatan mengerjakan ujian atau ulangan, reset di sini supaya ia bisa mengulang. Hasil lamanya tetap tersimpan.'),
+  const c1=card('Kesempatan murid habis',
+    el('p',{class:'mut'},'Murid yang kehabisan kesempatan bisa diberi kesempatan lagi dengan alasan tertentu. Hasil lamanya tetap tersimpan.'),
     lim.length?el('div',{},select('ev-code','Kode ujian / ulangan',lim.map(l=>[l.code+l.kind,`${l.code} · ${kindT(l.kind)} · maks ${l.n} kali`]),EV.code,v=>{EV.code=v;redraw()}),
       ...(stuRows.length?stuRows.map(({s,used})=>el('div',{class:'item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},`Terpakai ${used} dari ${cur.n}${used>=cur.n?' · kesempatan habis':''}`)),
-        btn('Reset percobaan',()=>ask(`Reset percobaan ${s.full}?`,`Murid ini bisa mengerjakan kode ${cur.code} lagi dari awal hitungan.`,'Reset',()=>reset(s.id,cur,s.full)),{class:used>=cur.n?'pri':''}))):[el('p',{class:'mut'},'Belum ada murid yang mengerjakan kode ini.')])
+        btn('Beri kesempatan lagi',()=>reasonDialog(`Beri kesempatan lagi untuk ${s.full}?`,`Hitungan percobaan kode ${cur.code} dimulai dari awal.`,'Beri kesempatan',why=>reset(s.id,cur,s.full,why)),{class:used>=cur.n?'pri':''}))):[el('p',{class:'mut'},'Belum ada murid yang mengerjakan kode ini.')])
     ):el('p',{class:'mut'},'Belum ada ujian atau ulangan yang dibatasi jumlah percobaannya. Atur "Boleh mengerjakan berapa kali" di pengaturan ujian atau paket.'));
   const dq=canOn&&ONRS.loaded?(ONRS.rows||[]).filter(r=>r.mine&&!r.del&&r.st==='dq'):[];
-  const ctl=async(r,a,arg,msgT)=>{try{const x=await api('cat_on_ctl',{p_token:TOKEN,p_seq:r.id,p_act:a,p_arg:arg});if(x.ok===false)return toast(errText({message:x.error}));ONRS.loaded=false;toast(msgT);redraw()}catch(e){apiFail(e)}};
-  const held=[...DB.exams.filter(x=>x.hold).map(x=>x.code)];
-  const items=[];
-  if(full)items.push(el('div',{class:'item'},el('div',{},el('b',{},`${full} murid kehabisan kesempatan`),el('div',{class:'mut'},'Pilih kodenya di kartu Percobaan murid, lalu reset.'))));
-  if(held.length)items.push(el('div',{class:'item'},el('div',{},el('b',{},'Ujian sedang ditahan: '+held.join(', ')),el('div',{class:'mut'},'Murid tidak bisa mengerjakannya sampai dilanjutkan di Pengaturan → Ujian Umum.'))));
-  for(const r of dq)items.push(el('div',{class:'item'},el('div',{},el('b',{},`${r.name} · ${r.code}`),el('div',{class:'mut'},'Didiskualifikasi: '+(r.why||'pelanggaran pengawasan'))),
-    el('div',{class:'row'},btn('Pulihkan (5 menit)',()=>ctl(r,'restore',5,'Peserta dipulihkan.'),{class:'pri'}),btn('Ulang dari awal',()=>ask(`Ulang ${r.name} dari awal?`,'Jawaban sesi ini dihapus dan peserta bisa memulai lagi.','Ulang',()=>ctl(r,'reset',0,'Sesi direset.')),{class:'red'}))));
-  const c2=card('Kendala yang perlu ditangani',...(items.length?items:[el('p',{class:'mut'},'Tidak ada kendala yang terdeteksi.')]),
-    canOn&&el('p',{},btn('📡 Buka Pantauan Ujian Online',()=>toolGo('pantau'),{id:'ev-pantau'})),
-    el('p',{class:'mut'},'Ujian online yang macet, peserta keluar layar, atau perlu tambahan waktu ditangani di Pantauan Ujian Online.'));
+  const ctl=async(r,a,arg,why)=>{try{const x=await api('cat_on_ctl',{p_token:TOKEN,p_seq:r.id,p_act:a,p_arg:arg});if(x.ok===false)return toast(errText({message:x.error}));
+    await api('cat_eval_log',{p_token:TOKEN,p_name:r.name,p_code:r.code,p_kind:'online',p_action:a==='restore'?'pulihkan diskualifikasi':'ulang dari awal',p_reason:why}).catch(()=>{});
+    ONRS.loaded=false;EV.loaded=false;toast(a==='restore'?'Peserta dipulihkan.':'Sesi direset.');redraw()}catch(e){apiFail(e)}};
+  const c2=card('Peserta ujian online didiskualifikasi',canOn?null:el('p',{class:'mut'},'Ujian online belum diaktifkan untuk akunmu.'),
+    ...(canOn?(!ONRS.loaded?[el('p',{class:'mut'},'Memuat…')]:dq.length?dq.map(r=>el('div',{class:'item'},el('div',{},el('b',{},`${r.name} · ${r.code}`),el('div',{class:'mut'},'Alasan sistem: '+(r.why||'pelanggaran pengawasan'))),
+      el('div',{class:'row'},btn('Pulihkan',()=>reasonDialog(`Pulihkan ${r.name}?`,'Peserta bisa melanjutkan dengan tambahan waktu 5 menit.','Pulihkan',why=>ctl(r,'restore',5,why)),{class:'pri'}),
+        btn('Ulang dari awal',()=>reasonDialog(`Ulang ${r.name} dari awal?`,'Jawaban sesi ini dihapus dan peserta bisa memulai lagi.','Ulang',why=>ctl(r,'reset',0,why)),{class:'red'})))):[el('p',{class:'mut'},'Tidak ada peserta yang didiskualifikasi.')]):[]));
+  const c3=card('Riwayat tindakan',...(EV.hist.length?EV.hist.map(h=>el('div',{class:'item'},el('div',{},el('b',{},`${h.name||'-'} · ${h.code||'-'} · ${h.action}`),el('div',{class:'mut'},`${tgl(h.at)} ${jam(h.at).slice(0,5)} · ${h.reason}`)))):[el('p',{class:'mut'},'Belum ada tindakan.')]));
   const sv=store.get(SKEY);
-  const c3=card('Pengerjaanmu yang belum selesai',sv?el('div',{class:'item'},el('div',{},el('b',{},sv.info.name),el('div',{class:'mut'},sv.meta)),btn('Hapus',()=>ask('Hapus pengerjaan ini?','Pengerjaan yang belum selesai di perangkat ini dibuang.','Hapus',()=>{store.del(SKEY);redraw()}),{class:'red'})):el('p',{class:'mut'},'Tidak ada. Pengerjaan murid yang belum selesai tersimpan di perangkat murid itu sendiri.'));
-  return [c1,c2,c3];
+  const c4=card('Pengerjaanmu yang belum selesai',sv?el('div',{class:'item'},el('div',{},el('b',{},sv.info.name),el('div',{class:'mut'},sv.meta)),btn('Hapus',()=>ask('Hapus pengerjaan ini?','Pengerjaan yang belum selesai di perangkat ini dibuang.','Hapus',()=>{store.del(SKEY);redraw()}),{class:'red'})):el('p',{class:'mut'},'Tidak ada. Pengerjaan murid yang belum selesai tersimpan di perangkat murid itu sendiri.'));
+  return [c1,c2,c3,c4];
 }
 
 /* ---------- UJIAN ONLINE (CBT): soal & nilai di server ---------- */
