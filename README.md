@@ -99,3 +99,12 @@ Pengaturan → Soal → "Belajar, Latihan & Ulangan": guru upload sheet, memberi
 
 ### Laporan hasil Admin
 Menu **Laporan Hasil Akun Terdaftar** dan **Laporan Hasil Di Luar Akun** (khusus Admin) memuat hasil Ujian Umum dan Ujian Online buatan Admin, dipisah antara peserta yang masuk dengan akun dan yang tidak. Hasil ujian buatan guru/orang tua/dosen dilihat pemiliknya di **Laporan Ulangan & Ujian**. Jalankan ulang `Skrip_Supabase_Ujian_Umum.sql` dan `Skrip_Supabase_Ujian_Online.sql`.
+
+### Kelas, impor murid, percobaan, rumus, rekap
+- **Kelas:** tiap murid/anak/mahasiswa punya kolom Kelas. Kode Belajar-Latihan-Ulangan, Ujian Umum milik guru, dan Ujian Online bisa dibatasi ke kelas tertentu (kosong = semua).
+- **Impor Excel:** Pengaturan, Akun Murid, 📥 Impor dari Excel (.xlsx atau .csv). Kolom: Nama, Username, Password, Kelas, No. absen, Sekolah. Username/password kosong dibuatkan otomatis, daftar akun bisa diunduh.
+- **Percobaan:** di pengaturan paket dan ujian guru ada "Boleh mengerjakan berapa kali". Laporan punya pilihan nilai tertinggi.
+- **Rumus:** tulis `$\frac{a}{b}$` di sel mana pun (`$$...$$` untuk baris sendiri). Contoh lengkap: Panduan, Contoh Rumus Matematika.
+- **Rekap orang tua:** Laporan Murid, Rekap untuk Orang Tua (PDF), satu halaman per anak, dengan catatan guru.
+- **Mode ringan:** hasil ulangan murid yang gagal terkirim disimpan di perangkat dan dikirim otomatis saat ada internet.
+- Jalankan ulang `Skrip_Supabase_Murid.sql` lalu `Skrip_Supabase_Ujian_Online.sql`.
