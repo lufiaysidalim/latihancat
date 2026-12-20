@@ -607,12 +607,12 @@ const shuffleBox=(id,label,lock,value)=>el('div',{class:'shbox'},el('label',{cla
 const select=(id,label,options,value,onchange)=>el('div',{},el('label',{for:id},label),el('select',{id,onchange:e=>onchange?.(e.target.value)},options.map(([v,t])=>el('option',{value:v,selected:String(v)===String(value)},t))));
 /* urutkan dan filter bersama */
 const cmpT=(a,b)=>String(a??'').localeCompare(String(b??''),'id',{numeric:true,sensitivity:'base'});
-const SORT_LAB={az:'Nama A–Z',za:'Nama Z–A',new:'Terbaru',old:'Terlama',hi:'Nilai tertinggi',lo:'Nilai terendah',no:'No. absen',kelas:'Kelas'};
+const SORT_LAB={open:'Jadwal terdekat',az:'Nama A–Z',za:'Nama Z–A',new:'Terbaru',old:'Terlama',hi:'Nilai tertinggi',lo:'Nilai terendah',no:'No. absen',kelas:'Kelas'};
 const sortSel=(id,cur,keys,cb)=>select(id,'Urutkan',keys.map(k=>[k,SORT_LAB[k]]),cur,cb);
 function sortBy(list,key,g){
   const T=x=>+new Date(g.time?.(x))||0,S=x=>+g.score?.(x)||0,N=x=>g.name?.(x);
   const f={az:(a,b)=>cmpT(N(a),N(b)),za:(a,b)=>cmpT(N(b),N(a)),new:(a,b)=>T(b)-T(a),old:(a,b)=>T(a)-T(b),hi:(a,b)=>S(b)-S(a)||cmpT(N(a),N(b)),lo:(a,b)=>S(a)-S(b)||cmpT(N(a),N(b)),
-    no:(a,b)=>cmpT(g.no?.(a),g.no?.(b))||cmpT(N(a),N(b)),kelas:(a,b)=>cmpT(g.kelas?.(a),g.kelas?.(b))||cmpT(N(a),N(b))}[key];
+    no:(a,b)=>cmpT(g.no?.(a),g.no?.(b))||cmpT(N(a),N(b)),kelas:(a,b)=>cmpT(g.kelas?.(a),g.kelas?.(b))||cmpT(N(a),N(b)),open:(a,b)=>(+g.open?.(a)||0)-(+g.open?.(b)||0)}[key];
   return f?[...list].sort(f):[...list];
 }
 const searchBox=(id,cur,ph,cb)=>el('div',{},el('label',{for:id},'Cari'),el('input',{type:'text',id,value:cur||'',placeholder:ph,autocomplete:'off',oninput:e=>cb(e.target.value)}));
@@ -800,15 +800,18 @@ function pickQs(book,shQ,shO){
   return book.sections.flatMap(x=>chooseItems(x,shQ)).map(q=>({...q,options:shO&&q.type==='pg'?shuffle(q.options):q.options}));
 }
 function bankList(onRow,all=DB.bank){
-  const f={text:'',subject:'',grade:''},out=el('div',{id:'banklist'});
+  const f={text:'',subject:'',grade:'',sort:'new',st:''},out=el('div',{id:'banklist'}),hasHold=all.some(b=>'hold' in b);
   const opts=k=>[['','Semua'],...[...new Set(all.map(b=>b[k]))].sort().map(v=>[v,v])];
-  const draw=()=>{const rows=all.filter(b=>(!f.subject||b.subject===f.subject)&&(!f.grade||b.grade===f.grade)&&low(`${b.code||''} ${b.fileName} ${b.subject} ${b.level} kelas ${b.grade}`).includes(low(f.text)));
+  const draw=()=>{const rows=all.filter(b=>(!f.subject||b.subject===f.subject)&&(!f.grade||b.grade===f.grade)&&(!f.st||(f.st==='hold'?!!b.hold:!b.hold))&&low(`${b.code||''} ${b.fileName} ${b.subject} ${b.level} kelas ${b.grade}`).includes(low(f.text))).map(b=>b);
+    const srt=sortBy(rows,f.sort,{name:b=>b.code||`${b.subject||''} ${b.fileName||''}`,time:b=>all.length-all.indexOf(b)});rows.splice(0,rows.length,...srt);
     out.replaceChildren(...(rows.length?rows.map(onRow):[el('p',{class:'mut'},all.length?'Tidak ada yang cocok.':'Belum ada soal tersimpan. Upload file Excel lewat Mulai Ulangan atau Mulai Latihan.')]))};
   draw();
   return el('div',{},el('div',{class:'grid',style:'margin-bottom:10px'},
     field('bq','Cari',{oninput:e=>{f.text=e.target.value;draw()}}),
     select('bs','Mata pelajaran',opts('subject'),'',v=>{f.subject=v;draw()}),
-    select('bg','Kelas',opts('grade'),'',v=>{f.grade=v;draw()})),out);
+    select('bg','Kelas',opts('grade'),'',v=>{f.grade=v;draw()}),
+    sortSel('bsort','new',['new','old','az','za'],v=>{f.sort=v;draw()}),
+    hasHold?select('bst','Status',[['','Semua'],['on','Aktif'],['hold','Ditahan']],'',v=>{f.st=v;draw()}):null),out);
 }
 const bankInfo=b=>el('div',{},el('b',{},`${b.subject}${kls(b.grade)} (${b.level})`),el('div',{class:'mut'},`${b.fileName} · ${countOf(b)} soal${b.lessons?.length?' · '+b.lessons.length+' materi':''} · disimpan ${b.added}`));
 function pickDialog(fn){
@@ -2093,7 +2096,7 @@ function resultsPanel(cfg,vs){
   const klOf=r=>r.kelas||((typeof STU!=='undefined'&&STU.list)||[]).find(s=>s.id===r.sid)?.kelas||'';
   const selKl=el('select',{id:'rs-kelas','aria-label':'Kelas',onchange:e=>{vs.kelas=e.target.value;vs.limit=100;drawList()}});
   const fillKl=()=>{const ks=[...new Set(rowsAll().map(klOf).filter(Boolean))].sort(cmpT);if(vs.kelas&&vs.kelas!=='-'&&!ks.includes(vs.kelas))vs.kelas='';
-    selKl.replaceChildren(el('option',{value:''},'Semua kelas'),...ks.map(k=>el('option',{value:k,selected:k===vs.kelas},k)),el('option',{value:'-',selected:vs.kelas==='-'},'Tanpa kelas'));if(selKl.parentElement)selKl.parentElement.hidden=!ks.length};
+    selKl.replaceChildren(el('option',{value:''},'Semua kelas'),...ks.map(k=>el('option',{value:k,selected:k===vs.kelas},k)),el('option',{value:'-',selected:vs.kelas==='-'},'Tanpa kelas'));if(selKl.parentElement)selKl.parentElement.hidden=!ks.length||SESS.role==='admin'};
   const selSort=el('select',{id:'rs-sort','aria-label':'Urutkan',onchange:e=>{vs.sort=e.target.value;vs.limit=100;drawList()}},
     ...['new','old','az','za','hi','lo'].map(k=>el('option',{value:k,selected:k===(vs.sort||'new')},SORT_LAB[k])));
   const filtered=()=>{let f=rowsAll().filter(r=>(!vs.code||r.code===vs.code)&&(!vs.q||low(`${r.name} ${r.no} ${r.school}`).includes(low(vs.q)))&&(!vs.kelas||(vs.kelas==='-'?!klOf(r):klOf(r)===vs.kelas)));
@@ -2253,8 +2256,8 @@ function tabStudents(){
   return [picker&&card('',picker),
     card('Murid',el('p',{class:'mut'},'Murid masuk lewat tombol Masuk dengan username dan password dari sini, tanpa password lagi saat tes. Username tidak boleh sama dengan akun lain. Murid hanya terlihat oleh akun ini.'),
       el('div',{class:'row'},btn('＋ Tambah murid',()=>{STU.edit='new';redraw()},{class:'pri',id:'st-add'}),btn('📥 Impor dari Excel',()=>importDialog(),{id:'st-imp'})),
-      kl.length?select('st-kf','Tampilkan kelas',[['','Semua kelas ('+STU.list.length+')'],...kl.map(k=>[k,k+' ('+STU.list.filter(s=>s.kelas===k).length+')']),['-','Tanpa kelas']],STU.kf||'',v=>{STU.kf=v;drawRows()}):null,
-      sortSel('st-sort',STU.sort||'az',['az','za','no','kelas','new','old'],v=>{STU.sort=v;drawRows()}),
+      kl.length&&!adm?select('st-kf','Tampilkan kelas',[['','Semua kelas ('+STU.list.length+')'],...kl.map(k=>[k,k+' ('+STU.list.filter(s=>s.kelas===k).length+')']),['-','Tanpa kelas']],STU.kf||'',v=>{STU.kf=v;drawRows()}):null,
+      sortSel('st-sort',STU.sort||'az',adm?['az','za','no','new','old']:['az','za','no','kelas','new','old'],v=>{STU.sort=v;drawRows()}),
       searchBox('st-q',STU.q,'Nama, username, atau nomor',v=>{STU.q=v;drawRows()}),
       listBox)].filter(Boolean);
 }
@@ -2672,12 +2675,25 @@ const PKMODES=[['materi','📘 Belajar'],['belajar','📖 Latihan'],['ulangan','
 const modeText=md=>PKMODES.filter(([k])=>md?.[k]).map(x=>x[1].slice(3)).join(' + ')||'-';
 function tabPaket(){
   if(PK.edit)return paketForm(PK.edit==='new'?null:DB.paket.find(p=>p.code===PK.edit));
-  const rows=DB.paket.map(p=>el('div',{class:'item'},el('div',{},el('b',{},`${p.title||p.subject||p.code}`),p.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),el('div',{class:'mut'},`Kode: ${p.code} · ${modeText(p.modes)}`),el('div',{class:'mut'},`${countOf(p)} soal · ${p.lessons?.length||0} materi · ${p.subject||'-'}${kls(p.grade)}`)),
+  const mkRow=p=>el('div',{class:'item'},el('div',{},el('b',{},`${p.title||p.subject||p.code}`),p.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),el('div',{class:'mut'},`Kode: ${p.code} · ${modeText(p.modes)}`),el('div',{class:'mut'},`${countOf(p)} soal · ${p.lessons?.length||0} materi · ${p.subject||'-'}${kls(p.grade)}`)),
     el('div',{class:'row'},btn('Ubah',()=>{PK.edit=p.code;PK.book=null;redraw()},{class:'pk-edit'}),btn('🔗 Bagikan',()=>shareDialog('paket',p.code),{class:'share'}),
       btn(p.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{p.hold=!p.hold;await put('paket');toast(p.hold?'Paket ditahan. Murid tidak bisa memakai kode ini sampai dilanjutkan.':'Paket dilanjutkan.');redraw()},{class:'hold-btn'}),
-      btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'}))));
+      btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'})));
+  const F=PK.f||(PK.f={sort:'new',q:'',mapel:'',kelas:'',st:''}),box=el('div',{id:'pk-list'});
+  const mapels=[...new Set(DB.paket.map(p=>p.subject).filter(Boolean))].sort(cmpT),klsAll=[...new Set(DB.paket.flatMap(p=>p.kelas||[]))].sort(cmpT);
+  const drawList=()=>{
+    const q=low(F.q),f=DB.paket.filter(p=>(!F.mapel||p.subject===F.mapel)&&(!F.kelas||!(p.kelas||[]).length||(p.kelas||[]).includes(F.kelas))&&(!F.st||(F.st==='hold'?!!p.hold:!p.hold))&&(!q||low(`${p.code} ${p.title||''} ${p.subject||''}`).includes(q)));
+    const rows=sortBy(f,F.sort,{name:p=>p.title||p.subject||p.code,time:p=>DB.paket.length-DB.paket.indexOf(p)}).map(mkRow);
+    box.replaceChildren(el('p',{class:'mut',id:'pk-count'},`${f.length} dari ${DB.paket.length} paket`),...(rows.length?rows:[el('p',{class:'mut'},DB.paket.length?'Tidak ada yang cocok.':'Belum ada paket.')]));
+  };
+  drawList();
+  const rows=[el('div',{class:'grid',style:'margin:10px 0'},searchBox('pk-q',F.q,'Kode, judul, atau mapel',v=>{F.q=v;drawList()}),
+    sortSel('pk-sort',F.sort,['new','old','az','za'],v=>{F.sort=v;drawList()}),
+    mapels.length?select('pk-mapel','Mata pelajaran',[['','Semua mata pelajaran'],...mapels.map(m=>[m,m])],F.mapel,v=>{F.mapel=v;drawList()}):null,
+    klsAll.length?select('pk-kelas-f','Kelas',[['','Semua kelas'],...klsAll.map(k=>[k,k])],F.kelas,v=>{F.kelas=v;drawList()}):null,
+    select('pk-st','Status',[['','Semua'],['on','Aktif'],['hold','Ditahan']],F.st,v=>{F.st=v;drawList()})),box];
   return [card('Belajar, Latihan & Ulangan',el('p',{class:'mut'},'Upload sheet seperti biasa, beri kode, lalu pilih bagian yang boleh dipakai. Murid yang masuk (login) mengisi kode itu di menu Mulai Belajar, Latihan, atau Ulangan. Hanya murid di bawah akunmu yang bisa memakai kode, kecuali kamu bagikan ke akun lain. Ulangan diatur sendiri oleh murid saat mulai.'),
-    btn('＋ Tambah paket',()=>{PK.edit='new';PK.book=null;PK.fileName='';redraw()},{class:'pri',id:'pk-add'}),...(rows.length?rows:[el('p',{class:'mut'},'Belum ada paket.')]))];
+    btn('＋ Tambah paket',()=>{PK.edit='new';PK.book=null;PK.fileName='';redraw()},{class:'pri',id:'pk-add'}),...rows)];
 }
 function paketForm(p){
   const err=el('div'),status=el('div',{id:'pk-status'}),cur=p?.modes||{materi:true,belajar:true,ulangan:true};
@@ -3134,6 +3150,22 @@ async function loadOnRes(){
   catch(e){if(e?.message==='sesi_habis'){apiFail(e);ONRS.loading=false;return}ONRS.err='Gagal memuat hasil. '+errText(e)}
   ONRS.loading=false;if(sheetOpen('onres'))redraw();
 }
+const OXF={sort:'new',q:'',st:'',own:''};
+function onListUI(row){
+  const box=el('div',{id:'o-list'}),adm=SESS.role==='admin',owners=[...new Set(ONX.list.map(x=>x.owner).filter(Boolean))].sort(cmpT);
+  const draw=()=>{
+    const q=low(OXF.q),f=ONX.list.filter(x=>(!OXF.st||onState(x)===OXF.st)&&(!OXF.own||x.owner===OXF.own)&&(!q||low(`${x.code} ${x.title}`).includes(q)));
+    const rows=sortBy(f,OXF.sort,{name:x=>x.title||x.code,time:x=>ONX.list.length-ONX.list.indexOf(x),open:x=>x.open}).map(row);
+    box.replaceChildren(el('p',{class:'mut',id:'o-count'},`${f.length} dari ${ONX.list.length} ujian`),...(rows.length?rows:[el('p',{class:'mut'},ONX.list.length?'Tidak ada yang cocok.':'Belum ada ujian online.')]));
+  };
+  draw();
+  if(!ONX.list.length)return [box];
+  const sortOpts=['new','old','az','za','open'];
+  return [el('div',{class:'grid',style:'margin:10px 0'},searchBox('o-q',OXF.q,'Kode atau judul',v=>{OXF.q=v;draw()}),
+    select('o-sort','Urutkan',sortOpts.map(k=>[k,SORT_LAB[k]]),OXF.sort,v=>{OXF.sort=v;draw()}),
+    select('o-st','Status',[['','Semua'],['Berlangsung','Berlangsung'],['Terjadwal','Terjadwal'],['Selesai','Selesai'],['Ditahan','Ditahan']],OXF.st,v=>{OXF.st=v;draw()}),
+    adm&&owners.length?select('o-own','Pembuat',[['','Semua pembuat'],...owners.map(o=>[o,o])],OXF.own,v=>{OXF.own=v;draw()}):null),box];
+}
 const onState=x=>{const n=Date.now()+ONX.off;return !x.active?'Ditahan':n<x.open?'Terjadwal':n>x.close?'Selesai':'Berlangsung'};
 /* form pengaturan: dipakai untuk ujian baru dan mengubah ujian */
 function onForm(pre,secs,ex){
@@ -3214,7 +3246,7 @@ function tabOnExams(){
   return [card('Buat ujian online',el('p',{class:'mut'},'Soal dan kunci disimpan di server. Peserta (termasuk tamu) masuk lewat menu Ujian Online dengan kode dan PIN, dan hanya bisa mengerjakan pada tanggal dan jam yang kamu tentukan. Satu sheet Excel = satu test, dan tiap test punya PIN sendiri.'),
       el('div',{},el('label',{for:'o-file'},'File Excel (.xlsx)'),el('input',{type:'file',id:'o-file',accept:'.xlsx,.xlsm',onchange:e=>pick(e.target.files[0])})),
       status,holder,el('p',{},btn('Simpan ujian online',add,{class:'pri',id:'o-add'}))),
-    card('Daftar ujian online',...(ONX.list.length?ONX.list.map(row):[el('p',{class:'mut'},'Belum ada ujian online.')]),el('p',{},btn('⟳ Muat ulang',()=>{ONX.loaded=false;redraw()},{id:'o-reload'})))];
+    card('Daftar ujian online',...onListUI(row),el('p',{},btn('⟳ Muat ulang',()=>{ONX.loaded=false;redraw()},{id:'o-reload'})))];
 }
 function tabOnResults(mode){
   const g=gate(ONRS,loadOnRes,'hasil ujian online');if(g)return g;
