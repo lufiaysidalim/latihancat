@@ -3310,10 +3310,22 @@ async function save(filename,data){
   }catch(e){}
 }
 function promptText(f){
-  const topics=(f.topics||[]).map(x=>String(x).trim()).filter(Boolean),up=!!f.upload;
-  const M=topics.length||(up?0:Math.max(0,Math.floor(Number(f.mat)))||0),belajar=M>0||up;
-  const Mtxt=M>0?M+' materi':'3 sampai 8 materi (tentukan sendiri dari struktur isi file)';
-  const materiLine=topics.length?topics.join('; '):up?'sesuai isi file materi terlampir':'sesuai kurikulum, sebarkan merata pada 3 sampai 6 materi';
+  const TN={bs:'Benar/Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'},TS={bs:'Benar Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'};
+  const blocks=(f.blocks||[]).map(x=>({...x,topics:(x.topics||[]).map(t=>String(t).trim()).filter(Boolean)}));
+  const cnt={},seen={};blocks.forEach(x=>cnt[x.type]=(cnt[x.type]||0)+1);
+  blocks.forEach(x=>{seen[x.type]=(seen[x.type]||0)+1;const nm=String(x.name||'').trim();
+    x.label=nm||(cnt[x.type]>1?'Test '+seen[x.type]:'');
+    x.sheet=(nm?nm:cnt[x.type]>1?TS[x.type]+' '+seen[x.type]:TS[x.type]).replace(/[\\/?*\[\]:]/g,' ').slice(0,31)});
+  const up=!!f.upload,topics=[];
+  if(f.belajar)for(const x of blocks)for(const t of x.topics)if(!topics.includes(t))topics.push(t);
+  const belajar=!!f.belajar,M=belajar?topics.length:0;
+  const Mtxt=M>0?M+' materi':'3 sampai 8 materi (tentukan sendiri dari struktur isi file atau kurikulum)';
+  const materiLine=topics.length?topics.join('; '):up?'sesuai isi file materi terlampir':'sesuai kurikulum, sebarkan merata pada 3 sampai 6 materi per sheet';
+  const optB=(blocks.find(x=>x.type==='pg')||{}).opt||4;
+  const nSheet=blocks.length+(belajar?1:0);
+  const sheetNames=blocks.map(x=>'"'+x.sheet+'"').concat(belajar?['"Belajar"']:[]).join(', ');
+  const dataLines=blocks.map((x,i)=>`- Sheet ${i+1} "${x.sheet}": ${TN[x.type]}, ${x.n} soal${x.type==='pg'?', '+x.opt+' pilihan':''}, bobot ${x.w}${x.label?', nama test "'+x.label+'"':''}. Materi (kolom T): ${x.topics.length?x.topics.join('; ')+' (pakai persis nama ini, tiap materi minimal 2 soal bila jumlah soal cukup)':'tentukan sendiri 3 sampai 6 materi sesuai kurikulum'}`).join('\n');
+  const rowOne=blocks.map(x=>`- "${x.sheet}": A1 = 1; E1 = ${TN[x.type]}; F1 = ${x.n}; G1 = ${x.type==='bs'?'2':x.type==='pg'?x.opt:'(kosong)'}; H1 = ${x.w}; I1 = ${x.label?x.label:'(kosong)'}`).join('\n');
   return `PERAN
 Kamu guru berpengalaman dan pembuat soal yang sangat teliti. Buat soal latihan dalam SATU file Excel (.xlsx) untuk aplikasi ujian (CAT). Formatnya harus persis karena dibaca otomatis oleh program.
 
@@ -3321,10 +3333,9 @@ DATA SOAL
 - Jenjang: ${f.level}
 - Kelas: ${f.grade}
 - Mata pelajaran: ${f.subject}
-- Materi: ${materiLine}
-- Benar/Salah: ${f.bs} soal, bobot ${f.bsw}
-- Pilihan Jawaban: ${f.pg} soal, ${f.opt} pilihan, bobot ${f.pgw}
-- Jawaban Singkat: ${f.is} soal, bobot ${f.isw}
+- Materi Belajar: ${belajar?materiLine:'tidak ada'}
+- Daftar sheet soal (hanya sheet ini yang dibuat, jumlah dan pengaturannya harus persis):
+${dataLines}
 - Sheet Belajar: ${belajar?(M>0?M+' materi':'jumlah materi ditentukan dari isi file')+', tiap materi 3 contoh soal':'tidak dibuat'}
 - Kesulitan: 30% mudah, 50% sedang, 20% sulit
 
@@ -3338,17 +3349,21 @@ Pengguna melampirkan file materi bersama prompt ini. Kerjakan berurutan:
 5. Isi kolom T dengan judul bab atau subbab sesuai file.
 `:''}
 STRUKTUR FILE
-Tepat ${belajar?4:3} sheet bernama "Benar Salah", "Pilihan Jawaban", "Jawaban Singkat"${belajar?', dan "Belajar" (dalam urutan itu)':''}. Tidak ada sheet lain.
+Tepat ${nSheet} sheet bernama ${sheetNames} (dalam urutan itu). Nama sheet harus persis dan berbeda satu sama lain. Tidak ada sheet lain, jangan membuat sheet untuk tipe soal yang tidak tercantum.
 
 BARIS 1 (pengaturan sheet)
-A1 = 1 jika sheet dipakai, 0 jika jumlah soalnya 0
+Nilai khusus tiap sheet soal:
+${rowOne}
+
+Aturan umum baris 1:
+A1 = 1 (semua sheet yang dibuat dipakai)
 B1 = jenjang, tulis persis: ${f.level}
 C1 = mata pelajaran, tulis persis: ${f.subject}
 D1 = kelas, tulis persis: ${f.grade}
 E1 = persis salah satu: Benar/Salah, Pilihan Jawaban, Jawaban Singkat
 F1 = jumlah soal di sheet itu
-G1 = jumlah pilihan (Benar/Salah: 2; Pilihan Jawaban: ${f.opt}; Jawaban Singkat: kosong)
-H1 = bobot (Benar/Salah ${f.bsw}, Pilihan Jawaban ${f.pgw}, Jawaban Singkat ${f.isw})
+G1 = jumlah pilihan (Benar/Salah: 2; Pilihan Jawaban: sesuai daftar; Jawaban Singkat: kosong)
+H1 = bobot, sesuai daftar sheet
 I1 = nama test atau bab (opsional, boleh dikosongkan). Isi bila satu tipe soal dibuat lebih dari satu sheet, misalnya "Verbal", "Numerik", "Bab 1". Nama tiap sheet harus berbeda. Hasil, nilai, dan pembahasan baru ditampilkan setelah semua test selesai.
 
 MULAI BARIS 2 (satu soal per baris, tanpa judul kolom, tanpa baris kosong)
@@ -3361,7 +3376,7 @@ P = pembahasan singkat (tampil saat jawaban anak BENAR)
 Q = pembahasan detail (tampil saat jawaban anak SALAH atau kosong)
 R = SVG gambar untuk pembahasan singkat (kolom P)
 S = SVG gambar untuk pembahasan detail (kolom Q)
-T = materi soal (bab/subbab/submateri), WAJIB diisi. Pakai nama pendek dan PERSIS SAMA untuk soal semateri (contoh: Pecahan), karena dipakai untuk menghitung materi yang masih lemah. Gunakan 3 sampai 6 materi saja, tiap materi minimal 2 soal.
+T = materi soal (bab/subbab/submateri), WAJIB diisi. Pakai nama pendek dan PERSIS SAMA untuk soal semateri (contoh: Pecahan), karena dipakai untuk menghitung materi yang masih lemah. Jika materi sheet itu sudah ditentukan di daftar sheet, pakai persis nama tersebut; jika belum, gunakan 3 sampai 6 materi saja, tiap materi minimal 2 soal.
 U = teks WACANA (cerita, artikel, dialog, puisi, data). Hanya diisi jika ada soal yang berdasarkan teks bacaan. Satu wacana per sel, ditulis dari U2 ke bawah: U2 = wacana 1, U3 = wacana 2, U4 = wacana 3, dst. Sel U tidak harus sebaris dengan soal. Boleh beberapa paragraf (pisahkan dengan baris baru di dalam sel). Tulis wacana LENGKAP SATU KALI saja, jangan disalin ke kolom A.
 V = SVG gambar untuk wacana (opsional), ditulis sebaris dengan wacananya di kolom U
 W = kode wacana yang dipakai soal di baris itu, ditulis W1 (memakai U2), W2 (memakai U3), W3 (memakai U4), dst. Soal yang tidak memakai wacana: kosongkan W.
@@ -3372,7 +3387,7 @@ X = kode grup (opsional). Soal yang harus tetap bersama dan berurutan saat diaca
 ${belajar?`
 SHEET BELAJAR (${Mtxt})
 Sheet ini berisi bahan belajar. Aplikasi menampilkan teks materi, lalu 3 contoh soal per materi: Benar/Salah (jawabannya langsung dibahas), Pilihan Jawaban, dan Jawaban Singkat (anak menjawab, lalu dibahas). Jumlah soal di F1 dan bobot di H1 tidak dipakai.
-Baris 1: A1 = 1, B1 = jenjang, C1 = mata pelajaran, D1 = kelas, E1 = Belajar, F1 dan H1 dikosongkan, G1 = jumlah pilihan contoh Pilihan Jawaban (isi ${f.opt}).
+Baris 1: A1 = 1, B1 = jenjang, C1 = mata pelajaran, D1 = kelas, E1 = Belajar, F1 dan H1 dikosongkan, G1 = jumlah pilihan contoh Pilihan Jawaban (isi ${optB}).
 Mulai baris 2. Kolom A sampai T sama seperti sheet soal, 3 baris contoh per materi, urut: (1) Benar/Salah, (2) Pilihan Jawaban, (3) Jawaban Singkat.
 - Benar/Salah: B = Benar, C = Salah, D sampai G kosong, kunci 1 atau 2.
 - Pilihan Jawaban: B sampai G sebanyak G1, kunci nomor pilihan.
@@ -3440,6 +3455,7 @@ MUTU SOAL
 - Pengecoh masuk akal, berasal dari kesalahan yang biasa dilakukan anak.
 - Posisi kunci disebar; Benar dan Salah kira-kira seimbang.
 - Jangan pakai "semua benar" atau "A dan B benar". Tidak ada soal kembar.
+- Beberapa sheet bertipe sama (misalnya dua sheet Pilihan Jawaban) adalah test yang berbeda: soalnya tidak boleh sama dan topiknya sesuai nama test.
 - Jangan membuat soal dari fakta yang tidak kamu yakini.
 
 PEMERIKSAAN WAJIB
@@ -3471,30 +3487,49 @@ function tplFor(c){
   return fflate.zipSync(z);
 }
 function promptCard(){
-  const f={level:'SD/MI',grade:'4',subject:'Matematika',bs:10,bsw:1,pg:10,opt:4,pgw:1,is:5,isw:2,mat:3,upload:false,topics:['','','']};
+  const TN={bs:'Benar/Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'};
+  let uid=0;const mk=type=>({id:++uid,type,n:type==='is'?5:10,w:type==='is'?2:1,opt:4,name:'',topics:['','','']});
+  const f={level:'SD/MI',grade:'4',subject:'Matematika',blocks:[mk('pg')],belajar:false,upload:false};
   const out=el('textarea',{rows:14,readonly:true,id:'prompt','aria-label':'Prompt'});
   const b=btn('📋 Salin prompt',async()=>{try{await navigator.clipboard.writeText(out.value);b.textContent='✔ Tersalin'}catch{out.select();b.textContent='Teks dipilih, salin manual'}},{class:'pri'});
   const range=(a,z)=>Array.from({length:z-a+1},(_,i)=>a+i);
   const opt=(arr,cur)=>arr.map(v=>el('option',{value:v,selected:String(v)===String(cur)},v));
   const sel=(id,label,arr,cur)=>{const s=el('select',{id},opt(arr,cur));return [el('div',{},el('label',{for:id},label),s),s]};
-  const num=(id,label,v)=>{const i=el('input',{type:'number',id,min:0,max:100,value:v,inputmode:'numeric'});return [el('div',{},el('label',{for:id},label),i),i]};
   const [cLevel,sLevel]=sel('pf-level','Jenjang',Object.keys(PF_SUBJECTS),f.level);
   const [cGrade,sGrade]=sel('pf-grade','Kelas',[4],f.grade);
   const sSubj=el('select',{id:'pf-subject'}),other=el('input',{type:'text',id:'pf-subject2',placeholder:'Tulis mata pelajaran',autocomplete:'off'});
   const cSubj=el('div',{class:'pfwide'},el('label',{for:'pf-subject'},'Mata pelajaran'),sSubj);
   const cOther=el('div',{class:'pfwide',hidden:true},el('label',{for:'pf-subject2'},'Mata pelajaran lainnya'),other);
-  const [cBs,iBs]=num('pf-bs','Jumlah soal Benar/Salah',f.bs),[cBsw,sBsw]=sel('pf-bsw','Bobot Benar/Salah',range(1,5),f.bsw);
-  const [cPg,iPg]=num('pf-pg','Jumlah soal Pilihan Jawaban',f.pg),[cOpt,sOpt]=sel('pf-opt','Jumlah jawaban (pilihan)',range(3,6),f.opt),[cPgw,sPgw]=sel('pf-pgw','Bobot Pilihan Jawaban',range(1,5),f.pgw);
-  const [cIs,iIs]=num('pf-is','Jumlah soal Jawaban Singkat',f.is),[cIsw,sIsw]=sel('pf-isw','Bobot Jawaban Singkat',range(1,5),f.isw);
-  const sMat=el('select',{id:'pf-mat'},...range(0,10).map(v=>el('option',{value:v,selected:v===f.mat},v===0?'0 (tanpa Belajar)':v)),el('option',{value:'upload'},'Upload file materi'));
-  const list=el('div',{id:'pf-topics'}),cap=el('p',{class:'mut',id:'pf-count'}),add=btn('＋ Tambah materi',()=>{if(f.topics.length<10){f.topics.push('');drawTopics();update(true)}},{id:'pf-add'});
-  const filled=()=>f.topics.filter(x=>x.trim()).length;
-  let fixR1=()=>{};
-  function drawTopics(){
-    list.replaceChildren(...f.topics.map((t,i)=>el('div',{class:'pf-topic'},
-      el('input',{type:'text',id:'pf-t'+i,value:t,placeholder:`Materi ${i+1}${f.upload?' (boleh dikosongkan, AI menentukan dari file)':''}`,'aria-label':'Materi '+i,oninput:e=>{f.topics[i]=e.target.value;update(true)}}),
-      btn('✕',()=>{f.topics.splice(i,1);drawTopics();update(true)},{class:'pf-del','aria-label':`Hapus materi ${i+1}`,title:'Hapus'}))));
-    add.disabled=f.topics.length>=10;
+  const wrap=el('div',{id:'pf-blocks'});
+  const addSel=el('select',{id:'pf-addtype','aria-label':'Tipe soal yang ditambahkan'},el('option',{value:'bs'},'Benar/Salah'),el('option',{value:'pg',selected:true},'Pilihan Jawaban'),el('option',{value:'is'},'Jawaban Singkat'));
+  const addBtn=btn('＋ Tambah soal',()=>{if(f.blocks.length>=12)return;f.blocks.push(mk(addSel.value));drawBlocks();update()},{id:'pf-add'});
+  const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1'},'Buat sheet Belajar (materi dari daftar di atas)'));
+  const cUp=el('input',{type:'checkbox',id:'pf-up'});
+  function drawBlocks(){
+    wrap.replaceChildren(...f.blocks.map((x,bi)=>{
+      const k='pf'+x.id;
+      const inum=(lab,key,min,max,id)=>{const i=el('input',{type:'number',id:k+id,min,max,value:x[key],inputmode:'numeric',oninput:e=>{x[key]=e.target.value;update()}});return el('div',{},el('label',{for:k+id},lab),i)};
+      const isel=(lab,key,arr,id)=>{const s=el('select',{id:k+id,onchange:e=>{x[key]=e.target.value;update()}},opt(arr,x[key]));return el('div',{},el('label',{for:k+id},lab),s)};
+      const list=el('div',{id:k+'-topics'});
+      const cap=el('p',{class:'mut',id:k+'-cap'});
+      const capUpd=()=>{const n=x.topics.filter(t=>t.trim()).length;cap.textContent=x.topics.length?`Materi terisi: ${n}${n?'':' (kosong = AI menentukan topiknya)'}`:'Tanpa daftar materi: AI menentukan sendiri.'};
+      const addT=btn('＋ Tambah materi',()=>{if(x.topics.length<10){x.topics.push('');drawT();update()}},{id:k+'-addt'});
+      const drawT=()=>{
+        list.replaceChildren(...x.topics.map((t,i)=>el('div',{class:'pf-topic'},
+          el('input',{type:'text',id:k+'-t'+i,value:t,placeholder:'Materi '+(i+1),'aria-label':`Materi ${i+1} soal ${bi+1}`,oninput:e=>{x.topics[i]=e.target.value;capUpd();update()}}),
+          btn('✕',()=>{x.topics.splice(i,1);drawT();update()},{class:'pf-del','aria-label':`Hapus materi ${i+1}`,title:'Hapus'}))));
+        addT.disabled=x.topics.length>=10;capUpd();
+        matSel.value=String(Math.min(10,x.topics.length));
+      };
+      const matSel=el('select',{id:k+'-mat',onchange:e=>{const n=+e.target.value;while(x.topics.length>n&&!x.topics.at(-1).trim())x.topics.pop();while(x.topics.length<n)x.topics.push('');drawT();update()}},...range(0,10).map(v=>el('option',{value:v},v===0?'0 (AI menentukan)':v)));
+      drawT();
+      return el('div',{class:'pf-box pf-block',id:k},
+        el('div',{class:'row',style:'justify-content:space-between;align-items:center'},el('strong',{},`Soal ${bi+1}: ${TN[x.type]}`),f.blocks.length>1?btn('✕ Hapus',()=>{f.blocks.splice(bi,1);drawBlocks();update()},{class:'pf-del',id:k+'-del','aria-label':`Hapus soal ${bi+1}`}):''),
+        el('div',{class:'grid pfrow '+(x.type==='pg'?'pf3':'pf2')},inum('Jumlah soal','n',1,100,'-n'),x.type==='pg'?isel('Jumlah jawaban (pilihan)','opt',range(3,6),'-opt'):'',isel('Bobot soal','w',range(1,5),'-w')),
+        el('div',{style:'margin-top:8px'},el('label',{for:k+'-name'},'Nama test (opsional, mis. Verbal, Bab 1)'),el('input',{type:'text',id:k+'-name',value:x.name,maxlength:25,autocomplete:'off',oninput:e=>{x.name=e.target.value;update()}})),
+        el('div',{style:'margin-top:8px'},el('label',{for:k+'-mat'},'Jumlah materi'),matSel),
+        el('label',{style:'margin-top:8px'},'Isi materi (kolom T soal ini; kolom bisa ditambah dan dihapus)'),list,el('div',{class:'row',style:'margin-top:8px'},addT),cap)}));
+    addBtn.disabled=f.blocks.length>=12;
   }
   function gradeOpts(){
     const r=PF_GRADES[f.level];
@@ -3502,6 +3537,7 @@ function promptCard(){
     if(r&&!(+f.grade>=r[0]&&+f.grade<=r[1]))f.grade=String(r[0]);else if(!r)f.grade='-';
     sGrade.value=f.grade;sGrade.disabled=!r;
   }
+  let fixR1=()=>{};
   function subjOpts(){
     const list_=subjList(f.level);
     if(!list_.includes(f.subject)&&f.subject!=='__other')f.subject=list_.includes('Matematika')?'Matematika':list_[0];
@@ -3509,37 +3545,29 @@ function promptCard(){
     cOther.hidden=f.subject!=='__other';
     fixR1();
   }
-  /* sinkronkan tampilan jumlah materi dengan isi daftar materi */
-  function update(fromList){
-    if(fromList&&!f.upload){const n=filled()||f.topics.length;f.mat=n;sMat.value=String(n)}
-    cap.textContent=f.topics.length?`Materi terisi: ${filled()}${filled()?'':f.upload?' (kosong = AI menentukan dari file)':' (kosong = AI menentukan topiknya)'}`:'';
-    out.value=promptText({...f,subject:f.subject==='__other'?(other.value.trim()||'[isi mata pelajaran]'):f.subject,grade:f.grade,mat:f.mat,upload:f.upload});
+  function update(){
+    out.value=promptText({...f,subject:f.subject==='__other'?(other.value.trim()||'[isi mata pelajaran]'):f.subject});
     b.textContent='📋 Salin prompt';
   }
-  const rd=e=>{f.level=sLevel.value;f.grade=sGrade.value;f.subject=sSubj.value;f.bs=iBs.value;f.bsw=sBsw.value;f.pg=iPg.value;f.opt=sOpt.value;f.pgw=sPgw.value;f.is=iIs.value;f.isw=sIsw.value};
-  sLevel.onchange=()=>{rd();f.level=sLevel.value;gradeOpts();subjOpts();update()};
+  sLevel.onchange=()=>{f.level=sLevel.value;gradeOpts();subjOpts();update()};
   sGrade.onchange=()=>{f.grade=sGrade.value;update()};
   sSubj.onchange=()=>{f.subject=sSubj.value;cOther.hidden=f.subject!=='__other';fixR1();update();if(!cOther.hidden)other.focus()};
   other.oninput=()=>update();
-  for(const x of [iBs,iPg,iIs,sBsw,sOpt,sPgw,sIsw])x.oninput=x.onchange=()=>{rd();update()};
-  sMat.onchange=()=>{
-    if(sMat.value==='upload'){f.upload=true;if(!f.topics.length){f.topics=[''];drawTopics()}}
-    else{f.upload=false;const n=+sMat.value;
-      while(f.topics.length>n&&!f.topics.at(-1).trim())f.topics.pop();
-      while(f.topics.length<n)f.topics.push('');
-      drawTopics();f.mat=Math.max(n,f.topics.length);sMat.value=String(filled()||f.topics.length);f.mat=+sMat.value}
-    update();
-  };
-  gradeOpts();subjOpts();drawTopics();update();
+  sBel.onchange=()=>{f.belajar=sBel.value==='1';update()};
+  cUp.onchange=()=>{f.upload=cUp.checked;update()};
+  gradeOpts();subjOpts();drawBlocks();update();
   const r1=el('div',{class:'grid pfrow pf3'},cLevel,cGrade,cSubj,cOther);
   fixR1=()=>r1.classList.toggle('pf4',!cOther.hidden);fixR1();
   return card('Prompt siap pakai',el('p',{class:'mut'},'Atur isian di bawah, salin prompt, lalu tempel ke AI lain. Unggah file hasilnya ke aplikasi ini.'),
-    r1,el('div',{class:'grid pfrow pf2'},cBs,cBsw),el('div',{class:'grid pfrow pf3'},cPg,cOpt,cPgw),el('div',{class:'grid pfrow pf2'},cIs,cIsw),
-    el('div',{class:'grid pfrow pf2'},el('div',{},el('label',{for:'pf-mat'},'Jumlah Materi Belajar'),sMat)),
-    el('div',{class:'pf-box'},el('label',{},'Daftar materi (isi nama materi; kolom bisa ditambah dan dihapus)'),list,el('div',{class:'row',style:'margin-top:8px'},add),cap),
-    el('div',{class:'ai-actions'},b,btn('⬇ Template Excel',()=>{rd();const lv=sLevel.value;save('Template_Soal_CAT.xlsx',tplFor({level:lv,grade:lv==='Umum'?'-':sGrade.value,subject:sSubj.value==='__other'?(other.value.trim()||'Umum'):sSubj.value}))},{id:'ai-template'})),
-    el('p',{class:'mut'},'Template mengikuti Jenjang, Kelas, dan Mata pelajaran di atas (baris 1). Isi contoh soalnya tetap Matematika sebagai acuan susunan kolom. Lampirkan juga ke AI.'+(f.upload?'':'')),
-    el('p',{class:'mut',id:'pf-uploadnote'},'Memilih "Upload file materi": lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
+    r1,
+    el('p',{class:'mut',style:'margin-top:12px'},'Tambahkan tipe soal yang kamu perlukan. Tiap soal punya jumlah, bobot, dan materinya sendiri. Boleh menambah tipe yang sama beberapa kali (misalnya 4 test Pilihan Jawaban, beri nama berbeda).'),
+    wrap,
+    el('div',{class:'row',style:'margin-top:8px;align-items:end'},el('div',{},el('label',{for:'pf-addtype'},'Tipe soal'),addSel),addBtn),
+    el('div',{class:'pf-box',style:'margin-top:12px'},el('label',{for:'pf-bel'},'Sheet Belajar (opsional)'),sBel,
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cUp,'Soal dibuat dari file materi yang saya lampirkan ke AI')),
+    el('div',{class:'ai-actions'},b,btn('⬇ Template Excel',()=>{const lv=sLevel.value;save('Template_Soal_CAT.xlsx',tplFor({level:lv,grade:lv==='Umum'?'-':sGrade.value,subject:sSubj.value==='__other'?(other.value.trim()||'Umum'):sSubj.value}))},{id:'ai-template'})),
+    el('p',{class:'mut'},'Template mengikuti Jenjang, Kelas, dan Mata pelajaran di atas (baris 1). Isi contoh soalnya tetap Matematika sebagai acuan susunan kolom. Lampirkan juga ke AI.'),
+    el('p',{class:'mut',id:'pf-uploadnote'},'Bila "dari file materi" dicentang: lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
     out,el('p',{class:'mut'},'AI bisa salah. Periksa kunci dan pembahasan sebelum diberikan ke anak.'));
 }
 bootAuth().then(async()=>{upgradeWrong();await seedDemoExam();flushPub();flushSub();home()});
