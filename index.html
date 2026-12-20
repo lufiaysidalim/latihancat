@@ -859,14 +859,14 @@ function bankList(onRow,all=DB.bank){
   const f={text:'',subject:'',grade:'',sort:'new',st:''},out=el('div',{id:'banklist'}),hasHold=all.some(b=>'hold' in b);
   const opts=k=>[['','Semua'],...[...new Set(all.map(b=>b[k]))].sort().map(v=>[v,v])];
   const draw=()=>{const rows=all.filter(b=>(!f.subject||b.subject===f.subject)&&(!f.grade||b.grade===f.grade)&&(!f.st||(f.st==='hold'?!!b.hold:!b.hold))&&low(`${b.code||''} ${b.fileName} ${b.subject} ${b.level} kelas ${b.grade}`).includes(low(f.text))).map(b=>b);
-    const srt=sortBy(rows,f.sort,{name:b=>b.code||`${b.subject||''} ${b.fileName||''}`,time:b=>all.length-all.indexOf(b)});rows.splice(0,rows.length,...srt);
+    const srt=sortBy(rows,f.sort,{name:b=>b.code||`${b.subject||''} ${b.fileName||''}`,kelas:b=>b.grade||'',time:b=>all.length-all.indexOf(b)});rows.splice(0,rows.length,...srt);
     out.replaceChildren(...(rows.length?rows.map(onRow):[el('p',{class:'mut'},all.length?'Tidak ada yang cocok.':'Belum ada soal tersimpan. Upload file Excel lewat Mulai Ulangan atau Mulai Latihan.')]))};
   draw();
   return el('div',{},el('div',{class:'grid',style:'margin-bottom:10px'},
     field('bq','Cari',{oninput:e=>{f.text=e.target.value;draw()}}),
     select('bs','Mata pelajaran',opts('subject'),'',v=>{f.subject=v;draw()}),
     select('bg','Kelas',opts('grade'),'',v=>{f.grade=v;draw()}),
-    sortSel('bsort','new',['new','old','az','za'],v=>{f.sort=v;draw()}),
+    sortSel('bsort','new',['new','old','az','za','kelas'],v=>{f.sort=v;draw()}),
     hasHold?select('bst','Status',[['','Semua'],['on','Aktif'],['hold','Ditahan']],'',v=>{f.st=v;draw()}):null),out);
 }
 const bankInfo=b=>el('div',{},el('b',{},`${b.subject}${kls(b.grade)} (${b.level})`),el('div',{class:'mut'},`${b.fileName} · ${countOf(b)} soal${b.lessons?.length?' · '+b.lessons.length+' materi':''} · disimpan ${b.added}`));
@@ -2836,15 +2836,15 @@ function tabPaket(){
       btn(p.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{p.hold=!p.hold;await put('paket');toast(p.hold?'Paket ditahan. Murid tidak bisa memakai kode ini sampai dilanjutkan.':'Paket dilanjutkan.');redraw()},{class:'hold-btn'}),
       btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'})));
   const F=PK.f||(PK.f={sort:'new',q:'',mapel:'',kelas:'',st:''}),box=el('div',{id:'pk-list'});
-  const mapels=[...new Set(DB.paket.map(p=>p.subject).filter(Boolean))].sort(cmpT),klsAll=[];
+  const mapels=[...new Set(DB.paket.map(p=>p.subject).filter(Boolean))].sort(cmpT),klsAll=[...new Set(DB.paket.map(p=>p.grade).filter(g=>g&&g!=='-'))].sort(cmpT);
   const drawList=()=>{
-    const q=low(F.q),f=DB.paket.filter(p=>(!F.mapel||p.subject===F.mapel)&&(!F.kelas||!(p.kelas||[]).length||(p.kelas||[]).includes(F.kelas))&&(!F.st||(F.st==='hold'?!!p.hold:!p.hold))&&(!q||low(`${p.code} ${p.title||''} ${p.subject||''}`).includes(q)));
-    const rows=sortBy(f,F.sort,{name:p=>p.title||p.subject||p.code,time:p=>DB.paket.length-DB.paket.indexOf(p)}).map(mkRow);
+    const q=low(F.q),f=DB.paket.filter(p=>(!F.mapel||p.subject===F.mapel)&&(!F.kelas||p.grade===F.kelas)&&(!F.st||(F.st==='hold'?!!p.hold:!p.hold))&&(!q||low(`${p.code} ${p.title||''} ${p.subject||''}`).includes(q)));
+    const rows=sortBy(f,F.sort,{name:p=>p.title||p.subject||p.code,kelas:p=>p.grade||'',time:p=>DB.paket.length-DB.paket.indexOf(p)}).map(mkRow);
     box.replaceChildren(el('p',{class:'mut',id:'pk-count'},`${f.length} dari ${DB.paket.length} paket`),...(rows.length?rows:[el('p',{class:'mut'},DB.paket.length?'Tidak ada yang cocok.':'Belum ada paket.')]));
   };
   drawList();
   const rows=[el('div',{class:'grid',style:'margin:10px 0'},searchBox('pk-q',F.q,'Kode, judul, atau mapel',v=>{F.q=v;drawList()}),
-    sortSel('pk-sort',F.sort,['new','old','az','za'],v=>{F.sort=v;drawList()}),
+    sortSel('pk-sort',F.sort,['new','old','az','za','kelas'],v=>{F.sort=v;drawList()}),
     mapels.length?select('pk-mapel','Mata pelajaran',[['','Semua mata pelajaran'],...mapels.map(m=>[m,m])],F.mapel,v=>{F.mapel=v;drawList()}):null,
     klsAll.length?select('pk-kelas-f','Kelas',[['','Semua kelas'],...klsAll.map(k=>[k,k])],F.kelas,v=>{F.kelas=v;drawList()}):null,
     select('pk-st','Status',[['','Semua'],['on','Aktif'],['hold','Ditahan']],F.st,v=>{F.st=v;drawList()})),box];
@@ -3348,16 +3348,17 @@ const OXF={sort:'new',q:'',st:'',own:''};
 function onListUI(row){
   const box=el('div',{id:'o-list'}),adm=SESS.role==='admin',owners=[...new Set(ONX.list.map(x=>x.owner).filter(Boolean))].sort(cmpT);
   const draw=()=>{
-    const q=low(OXF.q),f=ONX.list.filter(x=>(!OXF.st||onState(x)===OXF.st)&&(!OXF.own||x.owner===OXF.own)&&(!q||low(`${x.code} ${x.title}`).includes(q)));
-    const rows=sortBy(f,OXF.sort,{name:x=>x.title||x.code,time:x=>ONX.list.length-ONX.list.indexOf(x),open:x=>x.open}).map(row);
+    const q=low(OXF.q),f=ONX.list.filter(x=>(!OXF.kls||x.meta?.grade===OXF.kls)&&(!OXF.st||onState(x)===OXF.st)&&(!OXF.own||x.owner===OXF.own)&&(!q||low(`${x.code} ${x.title}`).includes(q)));
+    const rows=sortBy(f,OXF.sort,{name:x=>x.title||x.code,kelas:x=>x.meta?.grade||'',time:x=>ONX.list.length-ONX.list.indexOf(x),open:x=>x.open}).map(row);
     box.replaceChildren(el('p',{class:'mut',id:'o-count'},`${f.length} dari ${ONX.list.length} ujian`),...(rows.length?rows:[el('p',{class:'mut'},ONX.list.length?'Tidak ada yang cocok.':'Belum ada ujian online.')]));
   };
   draw();
   if(!ONX.list.length)return [box];
-  const sortOpts=['new','old','az','za','open'];
+  const sortOpts=['new','old','az','za','kelas','open'],klsOn=[...new Set(ONX.list.map(x=>x.meta?.grade).filter(g=>g&&g!=='-'))].sort(cmpT);
   return [el('div',{class:'grid',style:'margin:10px 0'},searchBox('o-q',OXF.q,'Kode atau judul',v=>{OXF.q=v;draw()}),
     select('o-sort','Urutkan',sortOpts.map(k=>[k,SORT_LAB[k]]),OXF.sort,v=>{OXF.sort=v;draw()}),
     select('o-st','Status',[['','Semua'],['Berlangsung','Berlangsung'],['Terjadwal','Terjadwal'],['Selesai','Selesai'],['Ditahan','Ditahan']],OXF.st,v=>{OXF.st=v;draw()}),
+    klsOn.length?select('o-kls','Kelas',[['','Semua kelas'],...klsOn.map(k=>[k,k])],OXF.kls||'',v=>{OXF.kls=v;draw()}):null,
     adm&&owners.length?select('o-own','Pembuat',[['','Semua pembuat'],...owners.map(o=>[o,o])],OXF.own,v=>{OXF.own=v;draw()}):null),box];
 }
 const onState=x=>{const n=Date.now()+ONX.off;return !x.active?'Ditahan':n<x.open?'Terjadwal':n>x.close?'Selesai':'Berlangsung'};
@@ -3423,7 +3424,7 @@ function tabOnExams(){
   };
   const row=x=>{
     const box=el('div',{class:'item exam-item',style:'flex-direction:column;align-items:stretch'});
-    const view=()=>box.replaceChildren(el('div',{},el('b',{},`Kode: ${x.code}`),el('span',{class:'pill'},' '+onState(x)),el('div',{},x.title),
+    const view=()=>box.replaceChildren(el('div',{},el('b',{},`Kode: ${x.code}`),el('span',{class:'pill'},' '+onState(x)),el('div',{},x.title+kls(x.meta?.grade)),
       el('div',{class:'mut'},`${fmtWib(x.open)} sampai ${fmtWib(x.close)}`),
       el('div',{class:'mut'},`${x.secs.map(s=>`${s.name} (${s.n} soal, ${s.dur?s.dur+' mnt':'tanpa batas'})`).join(' · ')}`),
       el('div',{class:'mut'},`Peserta: ${x.n_all} · berjalan ${x.n_run} · didiskualifikasi ${x.n_dq} · navigasi ${x.set.nav==='one'?'satu arah':'bebas'} · pengawasan ${x.set.watch?'aktif ('+x.set.limit+' dtk)':'nonaktif'}${SESS.role==='admin'?' · pembuat '+x.owner:''}`)),
