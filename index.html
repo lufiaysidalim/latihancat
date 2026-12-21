@@ -3280,6 +3280,7 @@ function saForm(s){
       field('sa-full','Nama panjang',{value:v('full')}),field('sa-nick','Nama panggilan',{value:v('nick')}),field('sa-user','Username',{value:v('user'),autocapitalize:'none'}),
       select('sa-group','Kelompok',[['','— pilih kelompok —'],...SA.groups.map(g=>[g.id,g.name])],gsel,x=>{gsel=x}),
       field('sa-pass',s?'Password baru (kosongkan bila tidak diganti)':'Password (huruf atau angka)',{autocomplete:'new-password'}),field('sa-pin',s?'PIN baru (kosongkan bila tidak diganti)':'PIN (4 sampai 6 angka)',{inputmode:'numeric',maxlength:6,autocomplete:'off'})),
+    s?credBox(s):null,
     s?null:el('label',{class:'check',style:'display:block;margin:10px 0'},el('input',{type:'checkbox',id:'sa-lock',checked:SA.lock,onchange:e=>{SA.lock=e.target.checked}}),' Matikan wewenang kelola murid semua guru di kelompok ini (hanya Sub Admin yang mendaftarkan murid). Sub Admin bisa menyalakannya lagi per guru.'),
     err,el('div',{class:'row'},btn('Batal',()=>{SA.edit=null;redraw()}),btn('Simpan',save_,{class:'pri',id:'sa-save'})))];
 }
