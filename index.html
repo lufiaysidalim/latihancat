@@ -3879,7 +3879,7 @@ function tplFor(c){
 }
 function promptCard(){
   const TN={bs:'Benar/Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'};
-  let uid=0;const mk=type=>({id:++uid,type,n:type==='is'?5:10,w:type==='is'?2:1,opt:4,name:'',topics:['','','']});
+  let uid=0;const mk=type=>({id:++uid,type,n:type==='is'?5:10,w:type==='is'?2:1,opt:4,name:'',topics:['']});
   const f={level:'SD/MI',grade:'4',subject:'Matematika',blocks:[mk('pg')],belajar:true,upload:false,sum:false,svg:false};
   const out=el('textarea',{rows:14,readonly:true,id:'prompt','aria-label':'Prompt'});
   const b=btn('📋 Salin prompt',async()=>{try{await navigator.clipboard.writeText(out.value);b.textContent='✔ Tersalin'}catch{out.select();b.textContent='Teks dipilih, salin manual'}},{class:'pri'});
@@ -3893,7 +3893,7 @@ function promptCard(){
   const cOther=el('div',{class:'pfwide',hidden:true},el('label',{for:'pf-subject2'},'Mata pelajaran lainnya'),other);
   const wrap=el('div',{id:'pf-blocks'});
   const addSel=el('select',{id:'pf-addtype','aria-label':'Tipe soal yang ditambahkan'},el('option',{value:'bs'},'Benar/Salah'),el('option',{value:'pg',selected:true},'Pilihan Jawaban'),el('option',{value:'is'},'Jawaban Singkat'));
-  const addBtn=btn('＋ Tambah soal',()=>{if(f.blocks.length>=12)return;f.blocks.push(mk(addSel.value));drawBlocks();update()},{id:'pf-add'});
+  const addBtn=btn('＋ Tambah soal',()=>{if(f.blocks.length>=12)return;f.blocks.push(mk(addSel.value));drawBlocks();update()},{id:'pf-add',class:'dlblue'});
   const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1',selected:true},'Buat sheet Belajar (materi dari daftar di atas)'));
   const cUp=el('input',{type:'checkbox',id:'pf-up'}),cSum=el('input',{type:'checkbox',id:'pf-sum'}),cSvg=el('input',{type:'checkbox',id:'pf-svg'});
   function drawBlocks(){
@@ -3917,7 +3917,7 @@ function promptCard(){
       return el('div',{class:'pf-box pf-block',id:k},
         el('div',{class:'row',style:'justify-content:space-between;align-items:center'},el('strong',{},`Soal ${bi+1}: ${TN[x.type]}`),f.blocks.length>1?btn('✕ Hapus',()=>{f.blocks.splice(bi,1);drawBlocks();update()},{class:'pf-del',id:k+'-del','aria-label':`Hapus soal ${bi+1}`}):''),
         el('div',{class:'grid pfrow '+(x.type==='pg'?'pf3':'pf2')},inum('Jumlah soal','n',1,100,'-n'),x.type==='pg'?isel('Jumlah jawaban (pilihan)','opt',range(3,6),'-opt'):'',isel('Bobot soal','w',range(1,5),'-w')),
-        el('div',{style:'margin-top:8px'},el('label',{for:k+'-name'},'Nama test (opsional, mis. Verbal, Bab 1)'),el('input',{type:'text',id:k+'-name',value:x.name,maxlength:25,autocomplete:'off',oninput:e=>{x.name=e.target.value;update()}})),
+        el('div',{style:'margin-top:8px'},el('label',{for:k+'-name'},'Nama test (misal Bab I, Bab II)'),el('input',{type:'text',id:k+'-name',value:x.name,maxlength:25,autocomplete:'off',oninput:e=>{x.name=e.target.value;update()}})),
         el('div',{style:'margin-top:8px'},el('label',{for:k+'-mat'},'Jumlah materi'),matSel),
         el('label',{style:'margin-top:8px'},'Isi materi (kolom T soal ini; kolom bisa ditambah dan dihapus)'),list,el('div',{class:'row',style:'margin-top:8px'},addT),cap)}));
     addBtn.disabled=f.blocks.length>=12;
