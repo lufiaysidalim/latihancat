@@ -3710,12 +3710,14 @@ function promptText(f){
   const sum=!!f.sum,svg=!!f.svg,up=!!f.upload||sum||svg,topics=[];
   if(f.belajar)for(const x of blocks)for(const t of x.topics)if(!topics.includes(t))topics.push(t);
   const belajar=!!f.belajar||sum||svg,M=belajar?topics.length:0;
-  const Mtxt=M>0?M+' materi':'3 sampai 8 materi (tentukan sendiri dari struktur isi file atau kurikulum)';
-  const materiLine=topics.length?topics.join('; '):up?'sesuai isi file materi terlampir':'sesuai kurikulum, sebarkan merata pada 3 sampai 6 materi per sheet';
+  const kur=f.grade&&f.grade!=='-'?f.level+' kelas '+f.grade:f.level;
+  const auto='tentukan dari isi file materi yang dilampirkan; bila tidak ada file terlampir, tentukan sendiri sesuai kurikulum '+kur+' beserta tingkat kesulitan yang sesuai untuk '+(f.grade&&f.grade!=='-'?'kelas itu':'jenjang itu');
+  const Mtxt=M>0?M+' materi':'3 sampai 8 materi ('+auto+')';
+  const materiLine=topics.length?topics.join('; '):'belum ditentukan, '+auto+'; sebarkan merata pada 3 sampai 6 materi per sheet';
   const optB=(blocks.find(x=>x.type==='pg')||{}).opt||4;
   const nSheet=blocks.length+(belajar?1:0);
   const sheetNames=blocks.map(x=>'"'+x.sheet+'"').concat(belajar?['"Belajar"']:[]).join(', ');
-  const dataLines=blocks.map((x,i)=>`- Sheet ${i+1} "${x.sheet}": ${TN[x.type]}, ${x.n} soal${x.type==='pg'?', '+x.opt+' pilihan':''}, bobot ${x.w}${x.label?', nama test "'+x.label+'"':''}. Materi (kolom T): ${x.topics.length?x.topics.join('; ')+' (pakai persis nama ini, tiap materi minimal 2 soal bila jumlah soal cukup)':'tentukan sendiri 3 sampai 6 materi sesuai kurikulum'}`).join('\n');
+  const dataLines=blocks.map((x,i)=>`- Sheet ${i+1} "${x.sheet}": ${TN[x.type]}, ${x.n} soal${x.type==='pg'?', '+x.opt+' pilihan':''}, bobot ${x.w}${x.label?', nama test "'+x.label+'"':''}. Materi (kolom T): ${x.topics.length?x.topics.join('; ')+' (pakai persis nama ini, tiap materi minimal 2 soal bila jumlah soal cukup)':'belum ditentukan: pilih 3 sampai 6 materi, '+auto}`).join('\n');
   const rowOne=blocks.map(x=>`- "${x.sheet}": A1 = 1; E1 = ${TN[x.type]}; F1 = ${x.n}; G1 = ${x.type==='bs'?'2':x.type==='pg'?x.opt:'(kosong)'}; H1 = ${x.w}; I1 = ${x.label?x.label:'(kosong)'}`).join('\n');
   return `PERAN
 Kamu guru berpengalaman dan pembuat soal yang sangat teliti. Buat soal latihan dalam SATU file Excel (.xlsx) untuk aplikasi ujian (CAT). Formatnya harus persis karena dibaca otomatis oleh program.
@@ -3894,7 +3896,7 @@ function promptCard(){
   const wrap=el('div',{id:'pf-blocks'});
   const addSel=el('select',{id:'pf-addtype','aria-label':'Tipe soal yang ditambahkan'},el('option',{value:'bs'},'Benar/Salah'),el('option',{value:'pg',selected:true},'Pilihan Jawaban'),el('option',{value:'is'},'Jawaban Singkat'));
   const addBtn=btn('＋ Tambah soal',()=>{if(f.blocks.length>=12)return;f.blocks.push(mk(addSel.value));drawBlocks();update()},{id:'pf-add',class:'dlblue'});
-  const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1',selected:true},'Buat sheet Belajar (materi dari daftar di atas)'));
+  const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1',selected:true},'Buat sheet Belajar'));
   const cUp=el('input',{type:'checkbox',id:'pf-up'}),cSum=el('input',{type:'checkbox',id:'pf-sum'}),cSvg=el('input',{type:'checkbox',id:'pf-svg'});
   function drawBlocks(){
     wrap.replaceChildren(...f.blocks.map((x,bi)=>{
