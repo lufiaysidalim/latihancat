@@ -111,15 +111,10 @@ html[data-layout=land] .exam{grid-template-columns:minmax(0,1fr) 13rem}
 html[data-layout=land] .fig{max-height:9rem}
 html[data-layout=land] .opt img{height:4rem}
 /* halaman isian pada PC dan HP mendatar: kartu berdampingan */
-html:not([data-layout=portrait]) .wrap.fitpage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .9rem;align-content:start;padding-top:.5rem;padding-bottom:.5rem}
+html:not([data-layout=portrait]) .wrap.fitpage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .9rem;align-content:start}
 html:not([data-layout=portrait]) .wrap.fitpage>*{grid-column:1/-1;margin-top:0}
 html:not([data-layout=portrait]) .wrap.fitpage>.card,html:not([data-layout=portrait]) .wrap.fitpage>#examrules>.card{grid-column:auto}
 html:not([data-layout=portrait]) .wrap.fitpage>#examrules{display:contents}
-html:not([data-layout=portrait]) .wrap.fitpage h1{margin:0 0 .4rem;font-size:1.3rem}
-html:not([data-layout=portrait]) .wrap.fitpage .card{margin-bottom:.7rem;padding:.8rem}
-html:not([data-layout=portrait]) .wrap.fitpage .grid{gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
-html:not([data-layout=portrait]) .wrap.fitpage td,html:not([data-layout=portrait]) .wrap.fitpage th{padding:.2rem .4rem}
-html:not([data-layout=portrait]) .wrap.fitpage p{margin:.3rem 0}
 html:not([data-layout=portrait]) .wrap.fitpage>.tiles{grid-column:1/-1}
 html[data-layout=pc] .tiles.home{grid-template-columns:repeat(3,1fr);max-width:54rem;margin:12vh auto 0;width:100%}
 html[data-layout=land] .tiles.home{grid-template-columns:repeat(3,1fr);max-width:none;width:100%}
@@ -724,14 +719,7 @@ function fit(inner,overflows,min){
   if(document.documentElement.dataset.layout==='portrait')return;
   for(let z=.96;z>=min&&overflows();z-=.04)inner.style.zoom=z.toFixed(2);
 }
-function fitAll(){
-  const box=$('.qbody');
-  const mode=document.documentElement.dataset.layout;
-  if(box&&box.firstChild.classList.contains('haspass')){box.firstChild.style.zoom='';return}
-  if(box)return fit(box.firstChild,()=>box.scrollHeight>box.clientHeight+1,mode==='pc'?.55:.82);
-  const page_=$('.wrap.fitpage');
-  if(page_&&mode==='pc')fit(page_,()=>document.documentElement.scrollHeight>innerHeight+1,.6);
-}
+function fitAll(){document.querySelectorAll('.qbody>*,.wrap.fitpage').forEach(x=>{if(x.style.zoom)x.style.zoom=''})}
 let fitQueued=false;
 function fitSoon(){if(fitQueued)return;fitQueued=true;requestAnimationFrame(()=>{fitQueued=false;fitAll()})}
 addEventListener('resize',layout);
