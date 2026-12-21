@@ -1705,7 +1705,7 @@ function tabExams(pub){
     const box=el('div',{class:'item exam-item'}),set=examSet(b);
     const view=()=>box.replaceChildren(el('div',{},el('b',{},'Kode: '+b.code),b.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),bankInfo(b),
         el('div',{class:'mut'},`${b.sections.map(x=>secLabel(x)+' '+durText(examDur(examSet(b),sk(x)))).join(' · ')} · minimal ${examKkm(examSet(b),'all')} · acak soal ${examSet(b).shQ?'ya':'tidak'} · acak jawaban ${examSet(b).shO?'ya':'tidak'}`)),
-      el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),!pub&&btn('🔗 Bagikan',()=>shareDialog('ujian',b.code),{class:'share'}),btn('✏️ Edit soal',()=>{editId=b.id;redraw()},{class:'open'}),
+      el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),!pub&&btn('🎯 Akses murid',()=>accessDialog('ujian',b.code),{class:'access'}),!pub&&btn('🔗 Bagikan',()=>shareDialog('ujian',b.code),{class:'share'}),btn('✏️ Edit soal',()=>{editId=b.id;redraw()},{class:'open'}),
         btn(b.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{const old=!!b.hold;b.hold=!old;if(!(pub?await persist(b):(await put('exams'),true))){b.hold=old;return}view();toast(b.hold?'Ujian ditahan. Tidak bisa dikerjakan sampai dilanjutkan.':'Ujian dilanjutkan.')},{class:'hold-btn'}),
         btn('Hapus',()=>ask(`Hapus ujian ${b.code}?`,'Hasil yang sudah dikerjakan tetap ada.','Hapus',()=>{if(pub){pubDelete(b)}else{DB.exams=DB.exams.filter(x=>x.id!==b.id);put('exams');redraw()}}),{class:'red'})));
     const edit=()=>{
@@ -2381,7 +2381,28 @@ async function flushSub(){
   store.set(SUBQ,rest);
 }
 
-/* berbagi kode soal ke guru/orang tua/dosen lain: hanya kode, pengaturan tetap milik pemilik */
+/* akses murid ke sebuah kode soal: murid saya / semua / tingkat / kelas. Hanya pembuat soal. */
+async function accessDialog(kind,code){
+  const m=$('#modal'),err=el('div');let cur=[],cls=[];
+  try{[cur,cls]=await Promise.all([api('cat_access_get',{p_token:TOKEN,p_kind:kind,p_code:code}),api('cat_my_classes',{p_token:TOKEN})])}catch(e){return apiFail(e)}
+  const has=(s,v='')=>cur.some(x=>x.scope===s&&(x.val||'').toLowerCase()===v.toLowerCase());
+  const tks=[...new Set(cls.map(c=>c.tingkat))];
+  const ck=(s,v,label)=>el('label',{class:'check',style:'display:block;padding:.3rem 0'},el('input',{type:'checkbox',class:'ac-ck','data-scope':s,'data-val':v,checked:has(s,v)}),' '+label);
+  const go=async()=>{
+    const rows=[...m.querySelectorAll('.ac-ck:checked')].map(i=>({scope:i.dataset.scope,val:i.dataset.val}));
+    try{await api('cat_access_set',{p_token:TOKEN,p_kind:kind,p_code:code,p_rows:rows});m.hidden=true;toast(rows.length?'Akses murid untuk kode '+code+' disimpan.':'Kode '+code+' tidak bisa dipakai murid siapa pun.')}
+    catch(e){err.replaceChildren(msg('err',errText(e)))}
+  };
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Akses murid: '+code),
+    el('p',{class:'mut'},'Pilih siapa yang bisa memakai kode ini. Kalau tidak ada yang dicentang, tidak ada murid yang bisa memakainya. Hasil pengerjaan masuk ke kamu sebagai pembuat soal. Tambah guru yang boleh melihat hasil lewat tombol Bagikan.'),
+    ck('own','','Murid saya sendiri (dan yang menautkan aku sebagai guru)'),ck('all','','Semua murid di kelompok'),
+    ...(tks.length?[el('b',{},'Per tingkat'),...tks.map(t=>ck('tingkat',t,'Tingkat '+t+' ('+cls.filter(c=>c.tingkat===t).map(c=>c.kelas).join(', ')+')'))]:[el('p',{class:'mut'},'Belum ada murid yang kelasnya terisi.')]),
+    ...(cls.length?[el('b',{style:'display:block;margin-top:6px'},'Per kelas'),...cls.map(c=>ck('kelas',c.kelas,'Kelas '+c.kelas+' ('+c.n+' murid)'))]:[]),
+    err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'ac-save'}))));
+  m.hidden=false;
+}
+
+/* berbagi kode soal (guru lain yang boleh melihat hasil): hanya kode, pengaturan tetap milik pemilik */
 async function shareDialog(kind,code){
   const m=$('#modal'),err=el('div');let cur=[],mg=null;
   try{cur=await api('cat_share_get',{p_token:TOKEN,p_kind:kind,p_code:code})}catch(e){return apiFail(e)}
@@ -2400,7 +2421,7 @@ async function shareDialog(kind,code){
       m.hidden=true;toast(users.length?'Kode '+code+' dibagikan ke '+users.length+' akun.':'Pembagian kode dihentikan.')}
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
-  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Bagikan kode '+code),
+  m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Guru yang melihat hasil: '+code),
     el('p',{class:'mut'},kind==='paket'?'Murid milik guru/orang tua/dosen yang kamu pilih di sini bisa memakai kode belajar ini. Yang dibagikan hanya paketnya. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.':'Murid milik guru/orang tua/dosen yang kamu pilih di sini bisa mengerjakan kode ini. Yang dibagikan hanya kodenya. Waktu, nilai minimal, acak, dan pengaturan lain tetap milikmu. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.'),
     pick,err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'sh-save'}))));
   m.hidden=false;
@@ -2425,7 +2446,7 @@ async function linkDialog(s){
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Guru murid: '+s.full),
-    el('p',{class:'mut'},'Semua guru di daftar ini setara: bisa melihat laporan pembelajaran mandiri murid ini dan murid boleh memakai kode soal mereka, tanpa bisa mengelola akunnya. Hanya guru satu kelompokmu.'),
+    el('p',{class:'mut'},'Guru di daftar ini bisa melihat laporan pembelajaran mandiri murid ini, tanpa bisa mengelola akunnya. Soal dipakai murid lewat Akses murid di tiap soal. Hanya guru satu kelompokmu.'),
     ...(boxes.length?boxes:[el('p',{class:'mut',id:'lk-none'},'Belum ada guru lain di kelompokmu.')]),err,
     el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),boxes.length?btn('Simpan',go,{class:'pri',id:'lk-save'}):null)));
   m.hidden=false;
@@ -2434,10 +2455,11 @@ async function linkDialog(s){
 /* kelola murid: dipakai guru/orang tua/dosen (muridnya sendiri) dan Admin (pilih pemilik) */
 const STU={list:[],loaded:false,err:'',owner:null,edit:null};
 async function loadStu(){
-  try{const ow=SESS.role==='admin'?STU.owner:null;STU.list=await api('cat_students',{p_token:TOKEN,p_owner:ow});STU.quota=await api('cat_student_quota',{p_token:TOKEN,p_owner:ow}).catch(()=>null);STU.loaded=true;STU.err=''}
+  try{const ow=SESS.role==='admin'?STU.owner:null;STU.grpMode=SESS.role==='owner'&&!!SESS.grp&&SESS.p?.can_manage!==false;STU.list=STU.grpMode?await api('cat_group_students',{p_token:TOKEN}):await api('cat_students',{p_token:TOKEN,p_owner:ow});STU.quota=await api('cat_student_quota',{p_token:TOKEN,p_owner:ow}).catch(()=>null);STU.loaded=true;STU.err=''}
   catch(e){if(e?.message==='sesi_habis'){apiFail(e);return}STU.err='Gagal memuat murid. '+errText(e)}
   if(sheetOpen('murid')||sheetOpen('lapmurid'))redraw();
 }
+const ownFor=s=>SESS.role==='admin'?STU.owner:(STU.grpMode&&s?.owner&&s.owner!==SESS.p.id?s.owner:null);
 function tabStudents(){
   const adm=SESS.role==='admin';
   if(adm&&!OWN_LIST.length&&!STU.ownersLoading){STU.ownersLoading=true;api('cat_admin_list',{p_token:TOKEN}).then(l=>{OWN_LIST=l;STU.ownersLoading=false;redraw()}).catch(()=>{STU.ownersLoading=false})}
@@ -2449,11 +2471,11 @@ function tabStudents(){
   const SG={name:s=>s.full,time:s=>s.created,no:s=>s.no,kelas:s=>s.kelas};
   const drawRows=()=>{
     const q=low(STU.q||''),shown=STU.list.filter(s=>(!STU.kf||(STU.kf==='-'?!s.kelas:s.kelas===STU.kf))&&(!q||low(`${s.full} ${s.user} ${s.no} ${s.school} ${s.kelas}`).includes(q)));
-    const rows=sortBy(shown,STU.sort||'az',SG).map(s=>el('div',{class:'item stu-item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},`Username: ${s.user} · Password: ${s.pass||'(belum tercatat)'}`),el('div',{class:'mut'},`Kelas: ${s.kelas||'-'} · No. absen: ${s.no||'-'} · ${s.school||'-'}`)),
+    const rows=sortBy(shown,STU.sort||'az',SG).map(s=>el('div',{class:'item stu-item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},`Username: ${s.user} · Password: ${s.pass||'(belum tercatat)'}`),el('div',{class:'mut'},`Kelas: ${s.kelas||'-'} · No. absen: ${s.no||'-'} · ${s.school||'-'}${STU.grpMode&&s.owner_nick?' · Didaftarkan: '+s.owner_nick:''}`)),
     el('div',{class:'row'},btn('Ubah',()=>{STU.edit=s.id;redraw()},{class:'stu-edit'}),
       SESS.role==='owner'&&SESS.grp?btn('👥 Guru',()=>linkDialog(s),{class:'stu-link'}):null,
       btn('Hapus',()=>ask('Hapus akun '+s.full+'?','Riwayat dan data belajar murid ini ikut terhapus dan tidak bisa dikembalikan. Hasil ujian yang sudah masuk ke daftar guru tetap ada.','Hapus',async()=>{
-        try{await api('cat_student_delete',{p_token:TOKEN,p_id:s.id,p_owner:adm?STU.owner:null});STU.loaded=false;toast('Akun murid dihapus.');redraw()}catch(e){apiFail(e)}}),{class:'red'}))));
+        try{await api('cat_student_delete',{p_token:TOKEN,p_id:s.id,p_owner:ownFor(s)});STU.loaded=false;toast('Akun murid dihapus.');redraw()}catch(e){apiFail(e)}}),{class:'red'}))));
     listBox.replaceChildren(el('p',{class:'mut',id:'st-count'},`${shown.length} dari ${STU.list.length}`),...(rows.length?rows:[el('p',{class:'mut'},STU.list.length?'Tidak ada yang cocok.':'Belum ada murid.')]));
   };
   drawRows();
@@ -2538,7 +2560,7 @@ function stuForm(s){
     if(!s&&!r.pass)return bad('Password wajib diisi untuk murid baru.');
     if(r.pass&&!/^[A-Za-z0-9]{4,20}$/.test(r.pass))return bad(ERR.format_password);
     const b=$('#st-save');busy(b,'Menyimpan…');
-    try{const res=await api('cat_student_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_no:r.no,p_school:r.school,p_pass:r.pass,p_owner:adm?STU.owner:null,p_class:r.kelas});
+    try{const res=await api('cat_student_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_no:r.no,p_school:r.school,p_pass:r.pass,p_owner:ownFor(s),p_class:r.kelas});
       if(!res.ok){idle_(b);return bad(errText({message:res.error}))}}
     catch(e){idle_(b);return bad(errText(e))}
     STU.edit=null;STU.loaded=false;redraw();toast('Akun murid disimpan.');
@@ -2620,7 +2642,7 @@ function restoreAuto(b){
 const MV={from:'',to:'',kelas:'',ids:new Set(),list:[],loaded:false,loading:false,err:'',links:null,extra:''};
 async function loadMv(){
   MV.loading=true;
-  try{MV.list=await api('cat_students',{p_token:TOKEN,p_owner:MV.from});MV.loaded=true;MV.err=''}catch(e){MV.err='Gagal memuat murid. '+errText(e)}
+  try{MV.list=SESS.role==='owner'?await api('cat_group_students',{p_token:TOKEN}):await api('cat_students',{p_token:TOKEN,p_owner:MV.from});MV.loaded=true;MV.err=''}catch(e){MV.err='Gagal memuat murid. '+errText(e)}
   try{const lk=await api('cat_student_links',{p_token:TOKEN,p_owner:MV.from});MV.links=new Map(lk.map(x=>[x.sid,x.owners]))}catch(e){MV.links=null}
   MV.loading=false;redraw();
 }
@@ -2631,7 +2653,7 @@ function tabMove(){
     if(!OWN_LIST.length&&!STU.ownersLoading){STU.ownersLoading=true;api('cat_my_group',{p_token:TOKEN}).then(g=>{OWN_LIST=[{id:SESS.p.id,nick:curOwner().nick,title:curOwner().role||'Guru'},...(g.peers||[]).filter(p=>p.id!==SESS.p.id)];STU.ownersLoading=false;if(!MV.loaded&&!MV.loading)loadMv();else redraw()}).catch(()=>{STU.ownersLoading=false})}
   }else if(!OWN_LIST.length&&!STU.ownersLoading){STU.ownersLoading=true;api('cat_admin_list',{p_token:TOKEN}).then(l=>{OWN_LIST=l;STU.ownersLoading=false;redraw()}).catch(()=>{STU.ownersLoading=false})}
   const opts=[['','— pilih akun —'],...OWN_LIST.map(o=>[o.id,`${o.nick} · ${o.title}${o.n_st!=null?` (${o.n_st} ${subTerm(o.title)[1]})`:''}`])];
-  const from=own?el('p',{class:'mut'},'Dari akunmu sendiri: murid yang kamu kelola.'):select('mv-from','Dari akun',opts,MV.from,v=>{MV.from=v;MV.extra='';MV.ids=new Set();MV.loaded=false;MV.list=[];if(v)loadMv();else redraw()});
+  const from=own?el('p',{class:'mut'},'Daftar di bawah berisi semua murid di kelompokmu.'):select('mv-from','Dari akun',opts,MV.from,v=>{MV.from=v;MV.extra='';MV.ids=new Set();MV.loaded=false;MV.list=[];if(v)loadMv();else redraw()});
   const out=[card('Pindah murid',el('p',{class:'mut'},'Murid pindah ke guru, orang tua, atau dosen lain. Riwayat belajar murid ikut pindah, begitu juga hasil ulangan dan ujian yang sudah masuk ke daftar guru lama. Username dan password tidak berubah.'),from)];
   if(!MV.from)return out;
   if(own&&!MV.loaded&&!MV.loading&&OWN_LIST.length)loadMv();
@@ -2653,7 +2675,7 @@ function tabMove(){
     kl.length?el('div',{class:'row'},...kl.map(k=>btn('Pilih kelas '+k,()=>{MV.list.filter(s=>s.kelas===k).forEach(s=>MV.ids.add(s.id));redraw()},{class:'mv-cls'}))):null,
     el('div',{class:'row',style:'margin:6px 0'},btn('Pilih semua',()=>{MV.list.forEach(s=>MV.ids.add(s.id));redraw()},{id:'mv-all'}),btn('Kosongkan',()=>{MV.ids=new Set();redraw()})),
     ...(rows.length?rows:[el('p',{class:'mut'},'Akun ini belum punya murid.')])));
-  out.push(card('Tujuan',select('mv-to','Ke akun',opts.filter(o=>o[0]!==MV.from),MV.to,v=>{MV.to=v}),
+  out.push(card('Tujuan',select('mv-to','Ke akun',own?opts:opts.filter(o=>o[0]!==MV.from),MV.to,v=>{MV.to=v}),
     field('mv-kelas','Kelas baru (opsional, kosong = kelas tidak berubah)',{value:MV.kelas,oninput:e=>{MV.kelas=e.target.value}}),err,
     btn(`Pindahkan ${MV.ids.size} murid`,go,{class:'pri',id:'mv-go'})));
   if(MV.links){
@@ -2903,7 +2925,7 @@ const modeText=md=>PKMODES.filter(([k])=>md?.[k]).map(x=>x[1].slice(3)).join(' +
 function tabPaket(){
   if(PK.edit)return paketForm(PK.edit==='new'?null:DB.paket.find(p=>p.code===PK.edit));
   const mkRow=p=>el('div',{class:'item'},el('div',{},el('b',{},`${p.title||p.subject||p.code}`),p.hold&&el('span',{class:'pill hold'},' ⏸ Ditahan'),el('div',{class:'mut'},`Kode: ${p.code} · ${modeText(p.modes)}`),el('div',{class:'mut'},`${countOf(p)} soal · ${p.lessons?.length||0} materi · ${p.subject||'-'}${kls(p.grade)}`)),
-    el('div',{class:'row'},btn('Ubah',()=>{PK.edit=p.code;PK.book=null;redraw()},{class:'pk-edit'}),btn('🔗 Bagikan',()=>shareDialog('paket',p.code),{class:'share'}),
+    el('div',{class:'row'},btn('Ubah',()=>{PK.edit=p.code;PK.book=null;redraw()},{class:'pk-edit'}),btn('🎯 Akses murid',()=>accessDialog('paket',p.code),{class:'access'}),btn('🔗 Bagikan',()=>shareDialog('paket',p.code),{class:'share'}),
       btn(p.hold?'▶ Lanjutkan':'⏸ Tahan',async()=>{p.hold=!p.hold;await put('paket');toast(p.hold?'Paket ditahan. Murid tidak bisa memakai kode ini sampai dilanjutkan.':'Paket dilanjutkan.');redraw()},{class:'hold-btn'}),
       btn('Hapus',()=>ask('Hapus paket '+p.code+'?','Murid tidak bisa lagi memakai kode ini. Hasil belajar yang sudah masuk tetap ada.','Hapus',async()=>{DB.paket=DB.paket.filter(x=>x.code!==p.code);await put('paket');redraw()}),{class:'red'})));
   const F=PK.f||(PK.f={sort:'new',q:'',mapel:'',kelas:'',st:''}),box=el('div',{id:'pk-list'});
@@ -3717,7 +3739,7 @@ function tabOnExams(){
       el('div',{class:'mut'},`${fmtWib(x.open)} sampai ${fmtWib(x.close)}`),
       el('div',{class:'mut'},`${x.secs.map(s=>`${s.name} (${s.n} soal, ${s.dur?s.dur+' mnt':'tanpa batas'})`).join(' · ')}`),
       el('div',{class:'mut'},`Peserta: ${x.n_all} · berjalan ${x.n_run} · didiskualifikasi ${x.n_dq} · navigasi ${x.set.nav==='one'?'satu arah':'bebas'} · pengawasan ${x.set.watch?'aktif ('+x.set.limit+' dtk)':'nonaktif'}${SESS.role==='admin'?' · pembuat '+x.owner:''}`)),
-      el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),SESS.role==='owner'&&btn('🔗 Bagikan',()=>shareDialog('online',x.code),{class:'share'}),btn('📡 Pantau',()=>{LV.code=x.code;parentTab='onlive';shownKey='';redraw()},{class:'live'}),btn('📋 Hasil',()=>{RVO.code=x.code;parentTab='onres';shownKey='';redraw()},{class:'open'}),
+      el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),SESS.role==='owner'&&btn('🎯 Akses murid',()=>accessDialog('online',x.code),{class:'access'}),SESS.role==='owner'&&btn('🔗 Bagikan',()=>shareDialog('online',x.code),{class:'share'}),btn('📡 Pantau',()=>{LV.code=x.code;parentTab='onlive';shownKey='';redraw()},{class:'live'}),btn('📋 Hasil',()=>{RVO.code=x.code;parentTab='onres';shownKey='';redraw()},{class:'open'}),
         btn(x.active?'⏸ Tahan':'▶ Lanjutkan',()=>save(x,{active:!x.active}),{class:'tog'}),
         btn('Hapus',()=>ask(`Hapus ujian ${x.code}?`,`Ujian beserta ${x.n_all} data peserta dan hasilnya dihapus dari server dan tidak bisa dikembalikan. Unduh CSV hasilnya dulu bila perlu.`,'Hapus',async()=>{try{await api('cat_on_delete',{p_token:TOKEN,p_id:x.id});ONX.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e)}}),{class:'red'})));
     const save=async(x,patch,extra)=>{
