@@ -1842,10 +1842,11 @@ const needLogin=title=>SESS.role==='admin'
 
 function acctDialog(){
   const m=$('#modal'),o=curOwner(),ad=SESS.role==='admin';
-  if(isStu()){m.replaceChildren(el('div',{class:'card compact',role:'dialog','aria-modal':'true'},el('h2',{},'🎒 '+stuName()),el('p',{},`${({'Orang Tua':'Anak',Dosen:'Mahasiswa'})[SESS.p.owner_title]||'Murid'} dari ${SESS.p.owner_title||'Guru'} ${SESS.p.owner_nick||''}. Username: ${SESS.p.user}. Hasil belajar dan ujianmu tersimpan di akun ini.`),el('div',{class:'row'},btn('Tutup',()=>m.hidden=true),btn('Keluar',()=>logout(),{class:'red',id:'acct-out'}))));m.hidden=false;return}
+  if(isStu()){m.replaceChildren(el('div',{class:'card compact',role:'dialog','aria-modal':'true'},el('h2',{},'🎒 '+stuName()),el('p',{},`${({'Orang Tua':'Anak',Dosen:'Mahasiswa'})[SESS.p.owner_title]||'Murid'} dari ${SESS.p.owner_title||'Guru'} ${SESS.p.owner_nick||''}. Username: ${SESS.p.user}. Hasil belajar dan ujianmu tersimpan di akun ini.`),idleSel(),el('div',{class:'row'},btn('Tutup',()=>m.hidden=true),btn('Keluar',()=>logout(),{class:'red',id:'acct-out'}))));m.hidden=false;return}
   m.replaceChildren(el('div',{class:'card compact',role:'dialog','aria-modal':'true'},
     el('h2',{},ad?'🛡️ Admin':'👤 '+o.nick),
     ad?null:el('p',{},`${o.full||o.nick} · ${o.role}. Username: ${o.user}`),
+    idleSel(),
     el('div',{class:'row'},btn('Tutup',()=>m.hidden=true),
       btn('Pengaturan',()=>goto(ad?'admin':'ortu'),{class:'pri',id:'acct-go'}),
       btn('Keluar',()=>logout(),{class:'red',id:'acct-out'}))));
@@ -2101,6 +2102,21 @@ function tabProfile(){
   return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',ROLES.map(r=>[r,r]),o.role)),
     el('p',{class:'mut'},'Username akun: '+o.user+' (diatur Admin).'),err,el('p',{},btn('Simpan profil',go,{class:'pri',id:'pr-save'})))];
 }
+
+/* keluar otomatis bila tidak dipakai (untuk komputer bersama) */
+const IDLE_OPTS=[['0','Tidak pernah'],['5','5 menit'],['15','15 menit'],['30','30 menit'],['60','1 jam'],['180','3 jam']];
+const idleMin=()=>+store.get('cat.idlemin',30)||0;
+const idleSel=()=>el('div',{},select('idle-sel','Keluar otomatis bila tidak dipakai',IDLE_OPTS,String(idleMin()),v=>{store.set('cat.idlemin',+v);toast(+v?`Keluar otomatis setelah ${v} menit tidak dipakai.`:'Keluar otomatis dimatikan.')}),
+  el('p',{class:'mut'},'Pilih waktu pendek kalau komputer dipakai bergantian. Pengaturan ini berlaku di perangkat ini.'));
+let lastAct=Date.now(),lastSave=0;
+{const lv=store.get('cat.last',0),mn=idleMin();if(store.get('cat.login')&&mn&&lv&&Date.now()-lv>mn*60000)store.del('cat.login')}
+for(const ev of ['pointerdown','keydown','input','wheel','touchmove','scroll'])addEventListener(ev,()=>{lastAct=Date.now();if(lastAct-lastSave>10000){lastSave=lastAct;store.set('cat.last',lastAct)}},{capture:true,passive:true});
+store.set('cat.last',lastAct);
+setInterval(()=>{
+  const mn=idleMin();if(!TOKEN||!mn||Date.now()-lastAct<mn*60000)return;
+  if(S||(typeof ONR!=='undefined'&&ONR&&ONR.clock))return;
+  logout(true).then(()=>toast('Kamu keluar otomatis karena lama tidak dipakai.'));
+},20000);
 
 /* ---------- ujian umum (dikelola Admin) & hasil ujian ---------- */
 const redraw=()=>TOOL?toolPage():SESS.role==='admin'?adminPage():parentPage();
