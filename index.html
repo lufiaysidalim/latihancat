@@ -768,7 +768,7 @@ function start(mode,picked){
   BOOK=picked||null;PK.cur=null;
   const status=el('div',{id:'status'});
   const show=(b,note)=>{
-    PK.cur=null;BOOK=b.errors.length?null:b;status.replaceChildren();
+    PK.cur=null;BOOK=b.errors.length?null:b;status.replaceChildren();$('#starterr')?.replaceChildren();
     const list=(cls,title,a)=>a.length&&el('div',{class:'msg '+cls},title,el('ul',{},a.map(m=>el('li',{},m))));
     if(BOOK)status.append(msg('good',`✔ Soal terpilih: ${metaText(metaOf(BOOK))} · ${countOf(BOOK)} soal${BOOK.lessons?.length?' · '+BOOK.lessons.length+' materi belajar':''}${note||''}`));
     status.append(...[list('err','Perbaiki dulu di Excel:',b.errors),list('warn','Perhatian:',b.warns)].filter(Boolean));
