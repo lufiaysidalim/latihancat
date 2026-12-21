@@ -384,6 +384,11 @@ button.dlblue:hover{background:#bfdbfe}
 .modal>.card.compact>*{margin-top:0!important;margin-bottom:0!important}
 .modal>.card.compact{gap:.9rem}
 .modal>.card.compact>.row:last-child{padding-top:.3rem}
+
+/* tombol beranda: ukuran dan warna tulisan seragam */
+.tiles.home button,.tiles.home button.pri,.tiles.home button.green,.tiles.home button.gold,.tiles.home button.red,.tiles.home button.purple{color:#fff!important;font-size:var(--t-title)!important;font-weight:700;line-height:1.2}
+.tiles.home button.gold{background:#b45309!important;border-color:#92400e!important}
+html[data-layout=portrait] .wrap .tiles.home button.pri{font-size:var(--t-title)!important;min-height:0}
 </style>
 </head>
 <body>
@@ -1953,7 +1958,7 @@ function loginDialog(){
 function pinGate(title,after){
   const err=el('div'),o=SESS.role==='admin'?{nick:'Admin',role:''}:curOwner();
   const go=async()=>{try{if(!(await api('cat_pin_check',{p_token:TOKEN,p_pin:$('#pin').value})))return err.replaceChildren(msg('err','PIN salah.'))}catch(e){return err.replaceChildren(msg('err',e?.message==='tidak_boleh'&&SESS.role==='admin'?'PIN Admin belum aktif di server. Jalankan skrip Skrip_Supabase_PIN_Admin.sql di Supabase.':errText(e)))}parentOpen=true;after()};
-  page(title,card('Masukkan PIN',el('p',{class:'mut'},SESS.role==='admin'?'Masukkan PIN Pengaturan Admin.':`Akun: ${o.nick} (${o.role}). PIN dibuat oleh Admin.`),
+  page(title,card('Masukkan PIN',
     el('div',{class:'grid'},field('pin','PIN',{type:'password',inputmode:'numeric',maxlength:6})),err,el('p',{},btn('Buka',go,{class:'pri',id:'unlock'}))));
   $('#pin').onkeydown=e=>{if(e.key==='Enter')go()};
 }
