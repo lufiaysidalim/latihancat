@@ -3707,9 +3707,9 @@ function promptText(f){
   blocks.forEach(x=>{seen[x.type]=(seen[x.type]||0)+1;const nm=String(x.name||'').trim();
     x.label=nm||(cnt[x.type]>1?'Test '+seen[x.type]:'');
     x.sheet=(nm?nm:cnt[x.type]>1?TS[x.type]+' '+seen[x.type]:TS[x.type]).replace(/[\\/?*\[\]:]/g,' ').slice(0,31)});
-  const up=!!f.upload,topics=[];
+  const sum=!!f.sum,svg=!!f.svg,up=!!f.upload||sum||svg,topics=[];
   if(f.belajar)for(const x of blocks)for(const t of x.topics)if(!topics.includes(t))topics.push(t);
-  const belajar=!!f.belajar,M=belajar?topics.length:0;
+  const belajar=!!f.belajar||sum||svg,M=belajar?topics.length:0;
   const Mtxt=M>0?M+' materi':'3 sampai 8 materi (tentukan sendiri dari struktur isi file atau kurikulum)';
   const materiLine=topics.length?topics.join('; '):up?'sesuai isi file materi terlampir':'sesuai kurikulum, sebarkan merata pada 3 sampai 6 materi per sheet';
   const optB=(blocks.find(x=>x.type==='pg')||{}).opt||4;
@@ -3738,7 +3738,7 @@ Pengguna melampirkan file materi bersama prompt ini. Kerjakan berurutan:
 3. Semua soal, isi materi Belajar, contoh soal, dan pembahasan HARUS bersumber dari isi file. Jangan menambah fakta di luar file dan jangan mengubah istilah, angka, atau rumus yang tertulis di file.
 4. Jika ada bagian file yang tidak terbaca, kosong, atau berupa gambar tanpa teks, sebutkan di laporan akhir dan jangan mengarang isinya.
 5. Isi kolom T dengan judul bab atau subbab sesuai file.
-`:''}
+${sum?'6. RANGKUM materi file per bab atau subbab. Rangkuman itu menjadi isi MATERI di sheet Belajar (kolom U), bukan sekadar contoh soal.\n':''}${svg?'7. Buat gambar SVG dari acuan gambar, diagram, grafik, tabel, dan skema yang ada di file. Gambar itu menjadi gambar MATERI di sheet Belajar (kolom V).\n':''}`:''}
 STRUKTUR FILE
 Tepat ${nSheet} sheet bernama ${sheetNames} (dalam urutan itu). Nama sheet harus persis dan berbeda satu sama lain. Tidak ada sheet lain, jangan membuat sheet untuk tipe soal yang tidak tercantum.
 
@@ -3786,8 +3786,8 @@ Mulai baris 2. Kolom A sampai T sama seperti sheet soal, 3 baris contoh per mate
 - P dan Q (pembahasan singkat dan detail) WAJIB diisi di ketiga contoh, termasuk Benar/Salah, karena langsung ditampilkan.
 - T = judul materi (pendek, sama pada ketiga baris contoh dalam satu materi).
 - W = kode materi, WAJIB di setiap baris contoh: W1 untuk materi 1, W2 untuk materi 2, dst.
-- U = isi MATERI, satu materi per sel: U2 = materi 1, U3 = materi 2, U4 = materi 3, dst (sebanyak ${Mtxt}; sel U tidak harus sebaris dengan baris contoh). Isi materi: penjelasan konsep dengan bahasa sederhana sesuai kelas, definisi, rumus atau aturan, 1 sampai 2 contoh yang dikerjakan langkah demi langkah, dan peringatan kesalahan umum. 100 sampai 250 kata, beberapa paragraf (baris baru di dalam sel).
-- V = SVG gambar materi (opsional), ditulis sebaris dengan teks materinya di kolom U.
+- U = isi MATERI, satu materi per sel: U2 = materi 1, U3 = materi 2, U4 = materi 3, dst (sebanyak ${Mtxt}; sel U tidak harus sebaris dengan baris contoh). Isi materi: penjelasan konsep dengan bahasa sederhana sesuai kelas, definisi, rumus atau aturan, 1 sampai 2 contoh yang dikerjakan langkah demi langkah, dan peringatan kesalahan umum. ${sum?'ISI MATERI ADALAH RANGKUMAN dari file terlampir untuk bab atau subbab itu, sangat setia pada isi file (istilah, angka, rumus, dan urutannya sama). Susun padat dan runtut: poin-poin penting, definisi, rumus atau aturan, contoh dari file, dan kata kunci yang harus dihafal. Tidak ada bagian penting file yang terlewat. Panjang menyesuaikan isi bab, boleh 150 sampai 500 kata, pakai baris baru dan poin bernomor di dalam sel agar mudah dibaca anak. Jangan menambah fakta di luar file.':'100 sampai 250 kata, beberapa paragraf (baris baru di dalam sel).'}
+${svg?'- V = SVG gambar materi, WAJIB dibuat untuk setiap materi yang di file-nya punya gambar, diagram, grafik, tabel, bagan, peta, atau skema, ditulis sebaris dengan teks materinya di kolom U. Gambar ulang acuan itu sebagai SVG yang setia pada file (bentuk, label, angka, dan urutan sama) dan gambarkan isinya dengan jelas. Bila satu materi punya beberapa gambar penting, gabungkan jadi satu SVG yang rapi, atau pilih yang paling menjelaskan materi. Foto yang tidak bisa digambar ulang diganti diagram sederhana yang menjelaskan hal yang sama. Kosongkan V hanya bila materi itu memang tidak punya acuan gambar. Aturan SVG ada di bagian GAMBAR SVG.':'- V = SVG gambar materi (opsional), ditulis sebaris dengan teks materinya di kolom U.'}
 ${topics.length?'- Judul materi di kolom T, urut seperti U2, U3, dst: '+topics.map((t,i)=>(i+1)+') '+t).join('; ')+'.\n':''}- Contoh soal belajar harus BERBEDA dari soal di sheet soal lainnya, tingkat mudah sampai sedang, dan sesuai isi materinya.
 `:''}
 KUNCI (kolom O)
@@ -3880,7 +3880,7 @@ function tplFor(c){
 function promptCard(){
   const TN={bs:'Benar/Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'};
   let uid=0;const mk=type=>({id:++uid,type,n:type==='is'?5:10,w:type==='is'?2:1,opt:4,name:'',topics:['','','']});
-  const f={level:'SD/MI',grade:'4',subject:'Matematika',blocks:[mk('pg')],belajar:false,upload:false};
+  const f={level:'SD/MI',grade:'4',subject:'Matematika',blocks:[mk('pg')],belajar:true,upload:false,sum:false,svg:false};
   const out=el('textarea',{rows:14,readonly:true,id:'prompt','aria-label':'Prompt'});
   const b=btn('📋 Salin prompt',async()=>{try{await navigator.clipboard.writeText(out.value);b.textContent='✔ Tersalin'}catch{out.select();b.textContent='Teks dipilih, salin manual'}},{class:'pri'});
   const range=(a,z)=>Array.from({length:z-a+1},(_,i)=>a+i);
@@ -3894,8 +3894,8 @@ function promptCard(){
   const wrap=el('div',{id:'pf-blocks'});
   const addSel=el('select',{id:'pf-addtype','aria-label':'Tipe soal yang ditambahkan'},el('option',{value:'bs'},'Benar/Salah'),el('option',{value:'pg',selected:true},'Pilihan Jawaban'),el('option',{value:'is'},'Jawaban Singkat'));
   const addBtn=btn('＋ Tambah soal',()=>{if(f.blocks.length>=12)return;f.blocks.push(mk(addSel.value));drawBlocks();update()},{id:'pf-add'});
-  const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1'},'Buat sheet Belajar (materi dari daftar di atas)'));
-  const cUp=el('input',{type:'checkbox',id:'pf-up'});
+  const sBel=el('select',{id:'pf-bel'},el('option',{value:'0'},'Tanpa sheet Belajar'),el('option',{value:'1',selected:true},'Buat sheet Belajar (materi dari daftar di atas)'));
+  const cUp=el('input',{type:'checkbox',id:'pf-up'}),cSum=el('input',{type:'checkbox',id:'pf-sum'}),cSvg=el('input',{type:'checkbox',id:'pf-svg'});
   function drawBlocks(){
     wrap.replaceChildren(...f.blocks.map((x,bi)=>{
       const k='pf'+x.id;
@@ -3944,8 +3944,11 @@ function promptCard(){
   sGrade.onchange=()=>{f.grade=sGrade.value;update()};
   sSubj.onchange=()=>{f.subject=sSubj.value;cOther.hidden=f.subject!=='__other';fixR1();update();if(!cOther.hidden)other.focus()};
   other.oninput=()=>update();
-  sBel.onchange=()=>{f.belajar=sBel.value==='1';update()};
+  sBel.onchange=()=>{f.belajar=sBel.value==='1';if(!f.belajar){f.sum=f.svg=false;cSum.checked=cSvg.checked=false}update()};
   cUp.onchange=()=>{f.upload=cUp.checked;update()};
+  const needBel=()=>{if(!f.belajar){f.belajar=true;sBel.value='1'}};
+  cSum.onchange=()=>{f.sum=cSum.checked;if(f.sum)needBel();update()};
+  cSvg.onchange=()=>{f.svg=cSvg.checked;if(f.svg)needBel();update()};
   gradeOpts();subjOpts();drawBlocks();update();
   const r1=el('div',{class:'grid pfrow pf3'},cLevel,cGrade,cSubj,cOther);
   fixR1=()=>r1.classList.toggle('pf4',!cOther.hidden);fixR1();
@@ -3955,10 +3958,12 @@ function promptCard(){
     wrap,
     el('div',{class:'row',style:'margin-top:8px;align-items:end'},el('div',{},el('label',{for:'pf-addtype'},'Tipe soal'),addSel),addBtn),
     el('div',{class:'pf-box',style:'margin-top:12px'},el('label',{for:'pf-bel'},'Sheet Belajar (opsional)'),sBel,
-      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cUp,'Soal dibuat dari file materi yang saya lampirkan ke AI')),
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cUp,'Soal dibuat dari file materi yang saya lampirkan'),
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSum,'Rangkum materi yang saya lampirkan'),
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSvg,'Buat gambar format SVG dari acuan materi')),
     el('div',{class:'ai-actions'},b,btn('⬇ Template Excel',()=>{const lv=sLevel.value;save('Template_Soal_CAT.xlsx',tplFor({level:lv,grade:lv==='Umum'?'-':sGrade.value,subject:sSubj.value==='__other'?(other.value.trim()||'Umum'):sSubj.value}))},{id:'ai-template'})),
     el('p',{class:'mut'},'Template mengikuti Jenjang, Kelas, dan Mata pelajaran di atas (baris 1). Isi contoh soalnya tetap Matematika sebagai acuan susunan kolom. Lampirkan juga ke AI.'),
-    el('p',{class:'mut',id:'pf-uploadnote'},'Bila "dari file materi" dicentang: lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
+    el('p',{class:'mut',id:'pf-uploadnote'},'Bila salah satu kotak di atas dicentang: lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
     out,el('p',{class:'mut'},'AI bisa salah. Periksa kunci dan pembahasan sebelum diberikan ke anak.'));
 }
 bootAuth().then(async()=>{upgradeWrong();await seedDemoExam();flushPub();flushSub();home()});
