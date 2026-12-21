@@ -384,6 +384,17 @@ button.dlblue:hover{background:#bfdbfe}
 .tiles.home button,.tiles.home button.pri,.tiles.home button.green,.tiles.home button.gold,.tiles.home button.red,.tiles.home button.purple{color:#fff!important;font-size:var(--t-title)!important;font-weight:700;line-height:1.2}
 .tiles.home button.gold{background:#b45309!important;border-color:#92400e!important}
 html[data-layout=portrait] .wrap .tiles.home button.pri{font-size:var(--t-title)!important;min-height:0}
+/* daftar dengan tombol aksi: tombol selalu di bawah keterangan, rata kiri, seragam di semua baris */
+.item:has(>.row){flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.7rem;padding:1rem 0}
+.item:has(>.row)>.row{justify-content:flex-start;gap:.6rem}
+.item:has(>.row)>.row>button{flex:0 0 auto}
+/* semua daftar: tombol aksi tiap baris selalu di bawah keterangan, rata kiri */
+.item:has(>button){flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.7rem;padding:1rem 0}
+.item:has(>button)>button{align-self:flex-start;flex:0 0 auto}
+.item.resrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.7rem;padding:1rem 0}
+.item.resrow>div:first-child{min-width:0!important}
+.item.resrow>.row,.item.resrow>div[style*="flex-basis"]{grid-column:1/-1}
+.item.exam-item,.item.lvrow,.item.anitem{gap:.7rem}
 </style>
 </head>
 <body>
