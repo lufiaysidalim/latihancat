@@ -2672,7 +2672,7 @@ function tabStudents(){
   const SG={name:s=>s.full,time:s=>s.created,no:s=>s.no,kelas:s=>s.kelas};
   const drawRows=()=>{
     const q=low(STU.q||''),shown=STU.list.filter(s=>grpOk(STU.gf,s.subs)&&(!STU.kf||(STU.kf==='-'?!s.kelas:s.kelas===STU.kf))&&(!q||low(`${s.full} ${s.user} ${s.no} ${s.school} ${s.kelas}`).includes(q)));
-    const rows=sortBy(shown,STU.sort||'az',SG).map(s=>el('div',{class:'item stu-item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},`Username: ${s.user} · Password: ${s.pass||'(belum tercatat)'}`),el('div',{class:'mut'},`${grpNames(s.subs)?KT().P+': '+grpNames(s.subs)+' · ':''}Kelas: ${s.kelas||'-'} · No. absen: ${s.no||'-'} · ${s.school||'-'}${STU.grpMode&&s.owner_nick?' · Didaftarkan: '+s.owner_nick:''}`)),
+    const rows=sortBy(shown,STU.sort||'az',SG).map(s=>el('div',{class:'item stu-item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},isSub()?`Username: ${s.user}`:`Username: ${s.user} · Password: ${s.pass||'(belum tercatat)'}`),el('div',{class:'mut'},`${grpNames(s.subs)?KT().P+': '+grpNames(s.subs)+' · ':''}Kelas: ${s.kelas||'-'} · No. absen: ${s.no||'-'} · ${s.school||'-'}${STU.grpMode&&s.owner_nick?' · Didaftarkan: '+s.owner_nick:''}`)),
     el('div',{class:'row'},btn('Ubah',()=>{STU.edit=s.id;redraw()},{class:'stu-edit'}),
       SESS.role==='owner'&&SESS.grp?btn('👥 Guru',()=>linkDialog(s),{class:'stu-link'}):null,
       btn('Hapus',()=>ask('Hapus akun '+s.full+'?','Riwayat dan data belajar murid ini ikut terhapus dan tidak bisa dikembalikan. Hasil ujian yang sudah masuk ke daftar guru tetap ada.','Hapus',async()=>{
@@ -2776,6 +2776,11 @@ function importDialog(){
   draw();
 }
 
+function stuCred(s){
+  const out=el('div',{class:'mut',id:'cred-out'},'Tersembunyi.');
+  const show=btn('👁 Lihat password aktif',async()=>{try{const c=await api('cat_student_cred',{p_token:TOKEN,p_id:s.id});out.replaceChildren(el('div',{},'Password: ',el('b',{id:'cred-pass'},c.pass||'(belum tercatat)')),el('div',{class:'mut'},'Jaga kerahasiaan. Tampilan ini dicatat.'))}catch(e){apiFail(e)}},{id:'cred-show'});
+  return el('div',{class:'card',style:'margin-top:12px'},el('b',{},'Kredensial aktif'),el('div',{class:'row',style:'margin:6px 0'},show,btn('Sembunyikan',()=>out.replaceChildren('Tersembunyi.'),{id:'cred-hide'})),out);
+}
 function stuForm(s){
   const err=el('div'),v=k=>s?s[k]:'',adm=SESS.role==='admin';let gsubs=s?[...subsOfS(s)]:(STU.presetSub?[STU.presetSub]:[]);
   const save_=async()=>{
@@ -2793,11 +2798,13 @@ function stuForm(s){
     catch(e){idle_(b);return bad(errText(e))}
     STU.edit=null;STU.presetSub='';STU.loaded=false;redraw();toast('Akun murid disimpan.');
   };
-  return [card(s?'Ubah murid':'Murid baru',el('div',{class:'grid'},field('st-full','Nama murid',{value:v('full')}),field('st-user','Username',{value:v('user'),autocapitalize:'none'}),
+  return [card(s?'Ubah akun':'Akun baru',el('div',{class:'grid'},field('st-full','Nama murid',{value:v('full')}),field('st-user','Username',{value:v('user'),autocapitalize:'none'}),
     (!s||(adm&&!isSub()))?field('st-pass',s?'Password baru (kosongkan bila tidak diganti)':'Password awal (huruf atau angka)',{autocomplete:'new-password'}):null,
     (STU.subs||[]).length?el('div',{id:'st-sub'},el('label',{},KT().P+' (boleh lebih dari satu)'),...STU.subs.map(g=>el('label',{class:'check',style:'display:block;margin:4px 0'},el('input',{type:'checkbox',class:'st-sub-ck',value:g.id,checked:gsubs.includes(g.id),onchange:e=>{gsubs=e.target.checked?[...new Set([...gsubs,g.id])]:gsubs.filter(i=>i!==g.id)}}),' '+g.name))):null,
     field('st-kelas','Kelas / kelompok',{value:v('kelas'),list:'st-kl',placeholder:'contoh: 7A'}),el('datalist',{id:'st-kl'},...kelasList().map(k=>el('option',{value:k}))),field('st-no','No. absen / NIS',{value:v('no')}),field('st-school','Sekolah / Universitas / Institusi',{value:v('school')})),
-    s&&el('p',{class:'mut'},'Password sekarang: '+(s.pass||'(belum tercatat)')+((adm&&!isSub())?'':'. Setelah dibuat, password hanya bisa diganti oleh murid sendiri atau Admin.')),
+    s&&isSub()&&stuCred(s),
+    s&&!isSub()&&el('p',{class:'mut'},'Password sekarang: '+(s.pass||'(belum tercatat)')+((adm&&!isSub())?'':'. Setelah dibuat, password hanya bisa diganti oleh murid sendiri atau Admin.')),
+    s&&isSub()&&el('p',{class:'mut'},'Password hanya bisa diganti oleh '+KT().M.toLowerCase()+' sendiri atau Admin.'),
     err,el('div',{class:'row'},btn('Batal',()=>{STU.edit=null;STU.presetSub='';redraw()}),btn('Simpan',save_,{class:'pri',id:'st-save'})))];
 }
 
