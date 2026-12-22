@@ -2614,6 +2614,21 @@ function tabStudents(){
         try{await api('cat_student_delete',{p_token:TOKEN,p_id:s.id,p_owner:ownFor(s)});STU.loaded=false;toast('Akun murid dihapus.');redraw()}catch(e){apiFail(e)}}),{class:'red'}))));
     listBox.replaceChildren(el('p',{class:'mut',id:'st-count'},`${shown.length} dari ${STU.list.length}`),...(rows.length?rows:[el('p',{class:'mut'},STU.list.length?'Tidak ada yang cocok.':'Belum ada murid.')]));
   };
+  if(isSub()){
+    const P=KT().P,M=KT().M,subs=STU.subs||[];
+    const drawS=()=>{
+      if(!STU.gf){listBox.replaceChildren(el('p',{class:'mut',id:'st-count'},STU.list.length?`Pilih ${P.toLowerCase()} di atas untuk melihat akun ${M.toLowerCase()}. Total ${STU.list.length} akun.`:'Belum ada akun '+M.toLowerCase()+'.'));return}
+      drawRows()};
+    STU._draw=drawS;drawS();
+    return [card('Tambah akun '+M,el('p',{class:'mut'},`${M} masuk lewat tombol Masuk dengan username dan password dari sini, tanpa password lagi saat tes. Username tidak boleh sama dengan akun lain. Akun dicatat otomatis ke ${KT().G.toLowerCase()} di ${P.toLowerCase()}-nya.`),
+        el('div',{class:'row'},btn('＋ Tambah akun',()=>{STU.edit='new';redraw()},{class:'pri',id:'st-add'}),btn('📥 Impor dari Excel',()=>importDialog(),{id:'st-imp'}))),
+      card('Daftar akun',
+        select('st-gf','Pilih '+P.toLowerCase(),[['','— pilih '+P.toLowerCase()+' —'],...subs.map(g=>[g.id,g.name+' ('+STU.list.filter(s=>s.sub===g.id).length+')']),['-','Tanpa '+P.toLowerCase()+' ('+STU.list.filter(s=>!s.sub).length+')']],STU.gf||'',v=>{STU.gf=v;redraw()}),
+        STU.gf&&kl.length?select('st-kf','Tampilkan kelas',[['','Semua kelas'],...kl.map(k=>[k,k]),['-','Tanpa kelas']],STU.kf||'',v=>{STU.kf=v;drawRows()}):null,
+        STU.gf?sortSel('st-sort',STU.sort||'az',['az','za','no','kelas','new','old'],v=>{STU.sort=v;drawRows()}):null,
+        STU.gf?searchBox('st-q',STU.q,'Nama, username, atau nomor',v=>{STU.q=v;drawRows()}):null,
+        listBox)].filter(Boolean);
+  }
   drawRows();
   return [picker&&card('',picker),
     card('Murid',STU.quota&&el('p',{id:'st-quota',class:STU.quota.n>=STU.quota.limit?'err':'mut'},`${STU.quota.n} dari ${STU.quota.limit} akun terpakai.${STU.quota.n>=STU.quota.limit?(adm?' Batas penuh. Naikkan di Akun Guru, Orang Tua dan Dosen.':' Batas penuh. Minta Admin menaikkan batasnya.'):''}`),el('p',{class:'mut'},'Murid masuk lewat tombol Masuk dengan username dan password dari sini, tanpa password lagi saat tes. Username tidak boleh sama dengan akun lain. Murid hanya terlihat oleh akun ini.'),
