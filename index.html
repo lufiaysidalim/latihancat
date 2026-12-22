@@ -607,7 +607,7 @@ async function loadSpace(){
   DB.config.lockDur={};DB.config.lockKkm={};DB.config.lockShQ=null;DB.config.lockShO=null;
   if(SESS.role==='student')setTimeout(()=>flushHist(),600);
   if(canSave)setTimeout(()=>autoBackup(),5000);
-  else if(isSub())setTimeout(()=>autoBackup(),5000);
+  else if(isSub()||isAdm())setTimeout(()=>autoBackup(),5000);
 }
 const putQ={};
 function put(k){
@@ -2110,11 +2110,22 @@ function tabAdminPw(){
     el('div',{class:'grid g2'},field('ap-user','Username Admin',{value:SESS.p.user,autocapitalize:'none'}),field('ap-old','Password lama',{type:'password'}),field('ap-new','Password baru (min. 8 karakter)',{type:'password',autocomplete:'new-password'}),field('ap-new2','Ulangi password baru',{type:'password',autocomplete:'new-password'})),
     err,el('p',{},btn('Simpan',go,{class:'pri',id:'ap-save'})))];
 }
+const AAB={list:null,loading:false,err:''};
+async function buildAll(){
+  const list=await api('cat_admin_list',{p_token:TOKEN}),owners=[];
+  for(const o of list){const e=await api('cat_admin_export',{p_token:TOKEN,p_id:o.id});owners.push(e)}
+  return {app:'cat-latihan',v:2,kind:'all',date:now(),owners};
+}
+async function admAllAuto(force){
+  if(!force){const l=await api('cat_adm_bk_list',{p_token:TOKEN,p_kind:'all'});const t=l[0]?.t?new Date(l[0].t).getTime():0;if(Date.now()-t<7*864e5)return false}
+  const d=await buildAll();const r=await api('cat_adm_bk_all_put',{p_token:TOKEN,p_data:d,p_force:!!force});return !!r.saved;
+}
 function tabAllBackup(){
-  const restore=async file=>{if(!file)return;
-    let d;try{d=JSON.parse(await file.text())}catch{}
-    if(d?.app!=='cat-latihan'||d.kind!=='all'||!Array.isArray(d.owners))return toast('File itu bukan cadangan semua akun.');
-    ask('Pulihkan data akun?',`Data ${d.owners.length} akun dari cadangan ${d.date} dimasukkan ke akun dengan username yang sama. Akun yang belum ada dilewati: buat dulu akunnya.`,'Pulihkan',async()=>{
+  const err=el('div'),F=t=>tgl(t)+' '+jam(t).slice(0,5);
+  if(!AAB.list&&!AAB.loading){AAB.loading=true;api('cat_adm_bk_list',{p_token:TOKEN,p_kind:'all'}).then(l=>{AAB.list=l;AAB.loading=false;redraw()}).catch(e=>{AAB.loading=false;AAB.list=[];AAB.err='Gagal memuat daftar salinan. '+errText(e);redraw()})}
+  const doRestore=(d,label)=>{
+    if(d?.app!=='cat-latihan'||d.kind!=='all'||!Array.isArray(d.owners))return err.replaceChildren(msg('err','Berkas bukan cadangan semua akun.'));
+    ask('Pulihkan dari '+label+'?',`Data ${d.owners.length} akun dari cadangan ${d.date} dimasukkan ke akun dengan username yang sama. Akun yang belum ada dilewati: buat dulu akunnya.`,'Pulihkan',async()=>{
       try{
         const list=await api('cat_admin_list',{p_token:TOKEN});let n=0,skip=0;
         for(const x of d.owners){
@@ -2124,12 +2135,16 @@ function tabAllBackup(){
         }
         toast(`${n} akun dipulihkan${skip?`, ${skip} dilewati`:''}.`);
       }catch(e){apiFail(e)}})};
-  return [card('Cadangkan semua akun',el('p',{class:'mut'},'Satu file berisi data semua akun Orang Tua dan Guru (tanpa password dan PIN). Simpan sebagai cadangan pribadi.'),
+  const restore=async file=>{if(!file)return;let d;try{d=JSON.parse(await file.text())}catch{}doRestore(d,'berkas')};
+  const auto=!AAB.list?el('p',{class:'mut'},AAB.err||'Memuat…'):el('div',{},
+    ...(AAB.list.length?AAB.list.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} akun · ${b.kb} KB`)),
+      btn('Pulihkan',async()=>{try{const d=await api('cat_adm_bk_get',{p_token:TOKEN,p_kind:'all',p_slot:b.slot});doRestore(d,'salinan '+F(b.t))}catch(e){err.replaceChildren(msg('err',errText(e)))}},{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
+    btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await admAllAuto(true);toast('Salinan dibuat.');AAB.list=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{id:'ab-now',style:'margin-top:1rem'}));
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan data semua akun disimpan otomatis (2 salinan terakhir).'),auto),
+    card('Cadangkan manual (unduh)',el('p',{class:'mut'},'Satu file berisi data semua akun Orang Tua dan Guru (tanpa password dan PIN). Simpan sebagai cadangan pribadi.'),
       btn('⬇ Unduh cadangan semua akun',async()=>{
-        try{const list=await api('cat_admin_list',{p_token:TOKEN}),owners=[];
-          for(const o of list){const e=await api('cat_admin_export',{p_token:TOKEN,p_id:o.id});owners.push(e)}
-          await save('Cadangan_CAT_Semua_Akun.json',JSON.stringify({app:'cat-latihan',v:2,kind:'all',date:now(),owners}))}catch(e){apiFail(e)}},{class:'pri',id:'all-backup'})),
-    card('Pulihkan data akun',el('input',{type:'file',id:'all-restore',accept:'.json','aria-label':'File cadangan semua akun',onchange:e=>restore(e.target.files[0])}))];
+        try{const d=await buildAll();await save('Cadangan_CAT_Semua_Akun.json',JSON.stringify(d))}catch(e){apiFail(e)}},{class:'pri',id:'all-backup'})),
+    card('Pulihkan dari berkas',el('p',{class:'mut'},'Pilih berkas cadangan yang pernah diunduh.'),el('input',{type:'file',id:'all-restore',accept:'.json','aria-label':'File cadangan semua akun',onchange:e=>{restore(e.target.files[0]);e.target.value=''}}),err)];
 }
 
 /* ---------- pengaturan akun sendiri (Orang Tua / Guru) ---------- */
@@ -2798,6 +2813,7 @@ function tabLapUjian(){
 const BK_KEYS=()=>SESS.role==='student'?['bank','history','wrong','activity']:['bank','exams','history','wrong','accounts','config','results','paket'];
 const BK_FILT=k=>k==='history'||k==='results'||k==='activity';
 async function autoBackup(force){
+  if(isAdm()){try{await api('cat_adm_bk_groups',{p_token:TOKEN,p_force:false});await admAllAuto(false);return true}catch(e){return false}}
   if(isSub()){try{const r=await api('cat_sa_auto',{p_token:TOKEN,p_force:!!force});return !!r.saved}catch(e){return false}}
   if(!canSave||!(SESS.role==='owner'||isStu()))return false;
   try{
@@ -3677,10 +3693,19 @@ function tabAdmBackup(){
       ask('Pulihkan ke kelompok '+g.name+'?',`Berkas: ${d.kelompok||'-'}, ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun yang belum ada dibuat lagi beserta hasil belajarnya. Akun dengan username yang sudah ada dibiarkan, tidak ditimpa.`,'Pulihkan',async()=>{
         try{const r=await api('cat_sa_restore',{p_token:TOKEN,p_data:d,p_group:g.id});toast(`Dipulihkan: ${r.guru} guru, ${r.murid} murid.${r.lewati?` ${r.lewati} dilewati (sudah ada atau tidak lengkap).`:''}`);AB.list=null;redraw()}catch(e){err.replaceChildren(msg('err',errText(e)))}})};
     fr.readAsText(file)};
+  const F=t=>tgl(t)+' '+jam(t).slice(0,5),A=AB.auto||{};
+  if(!AB.auto&&!AB.aloading){AB.aloading=true;api('cat_adm_bk_list',{p_token:TOKEN,p_kind:null}).then(r=>{AB.auto=r||{};AB.aloading=false;redraw()}).catch(()=>{AB.aloading=false;AB.auto={};redraw()})}
+  const fromAuto=(g,b)=>api('cat_adm_bk_get',{p_token:TOKEN,p_kind:g.id,p_slot:b.slot}).then(d=>ask('Pulihkan dari salinan '+F(b.t)+'?',`Kelompok ${g.name}: ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun yang belum ada dibuat lagi beserta hasil belajarnya. Akun dengan username yang sudah ada dibiarkan, tidak ditimpa.`,'Pulihkan',async()=>{
+    try{const r=await api('cat_sa_restore',{p_token:TOKEN,p_data:d,p_group:g.id});toast(`Dipulihkan: ${r.guru} guru, ${r.murid} murid.${r.lewati?` ${r.lewati} dilewati (sudah ada atau tidak lengkap).`:''}`);AB.list=null;redraw()}catch(e){err.replaceChildren(msg('err',errText(e)))}})).catch(e=>err.replaceChildren(msg('err',errText(e))));
   const rows=sortBy(AB.list,AB.sort,{name:g=>g.name,time:g=>g.created}).map(g=>{const fi=el('input',{type:'file',accept:'.json,application/json',hidden:true,class:'ab-file',onchange:e=>{restore(g,e.target.files[0]);e.target.value=''}});
-    return el('div',{class:'item ab-row'},el('div',{},el('b',{},g.name),el('div',{class:'mut'},g.n+' akun')),el('div',{class:'row'},
-      btn('⬇ Cadangkan',e=>down(g,e.currentTarget),{class:'pri ab-down'}),btn('⬆ Pulihkan',()=>fi.click(),{class:'ab-up'}),fi))});
-  return [card('Cadangkan Kelompok',el('p',{class:'mut'},'Berisi akun guru, akun murid beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.'),sortSel('ab-sort',AB.sort,['az','za','new','old'],v=>{AB.sort=v;redraw()}),err,...(rows.length?rows:[el('p',{class:'mut'},'Belum ada kelompok.')]))];
+    const bl=A[g.id]||[];
+    return el('div',{class:'item ab-row'},el('div',{},el('b',{},g.name),el('div',{class:'mut'},g.n+' akun'),
+      el('details',{class:'ab-auto'},el('summary',{class:'mut'},'Salinan otomatis ('+bl.length+')'),
+        ...(bl.length?bl.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} guru · ${b.n2} murid · ${b.kb} KB`)),btn('Pulihkan',()=>fromAuto(g,b),{class:'ab-restore'}))):[el('p',{class:'mut'},AB.auto?'Belum ada salinan otomatis.':'Memuat…')]),
+        btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await api('cat_adm_bk_groups',{p_token:TOKEN,p_force:true,p_group:g.id});toast('Salinan dibuat.');AB.auto=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{class:'ab-now'}))),
+      el('div',{class:'row'},btn('⬇ Cadangkan',e=>down(g,e.currentTarget),{class:'pri ab-down'}),btn('⬆ Pulihkan',()=>fi.click(),{class:'ab-up'}),fi))});
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan tiap kelompok disimpan otomatis (2 salinan terakhir). Buka salinan otomatis di tiap kelompok untuk memulihkan.')),
+    card('Cadangkan Kelompok',el('p',{class:'mut'},'Berisi akun guru, akun murid beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.'),sortSel('ab-sort',AB.sort,['az','za','new','old'],v=>{AB.sort=v;redraw()}),err,...(rows.length?rows:[el('p',{class:'mut'},'Belum ada kelompok.')]))];
 }
 const SBK={list:null,loading:false,err:''};
 function tabSaBackupSub(kelasMode){
