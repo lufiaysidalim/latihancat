@@ -697,7 +697,7 @@ function ask(title,body,yes,fn,cancel='Batal'){
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['profil','🪪 Profil Saya'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Mulai Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['evaluasi','🧰 Evaluasi dan Penataan'],['mandiri','📊 Lap. Belajar Mandiri'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['peringkat','🏆 Peringkat Nilai'],['lapakun','📊 Laporan Hasil Akun Terdaftar'],['lapluar','📋 Laporan Hasil Di Luar Akun'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['cadangan','💾 Cadangkan Data'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
+const MENU=[['home','🏠 Beranda'],['profil','🪪 Profil Saya'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Mulai Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['evaluasi','🧰 Evaluasi dan Penataan'],['mandiri','📊 Data Belajar Mandiri','student'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['mandiri','📊 Laporan Belajar Mandiri','owner'],['peringkat','🏆 Peringkat Nilai'],['lapakun','📊 Laporan Hasil Akun Terdaftar'],['lapluar','📋 Laporan Hasil Di Luar Akun'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['cadangan','💾 Cadangkan Data'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
 const MENU_OK=id=>{const r=SESS.role;if(isSub()&&['ujian','online'].includes(id))return false;if(r==='admin'&&['materi','belajar','ulangan','bank','riwayat','salah'].includes(id))return false;if(r==='owner'&&(id==='bank'||id==='salah'))return false;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil'||id==='cadangan')return r==='student';if(id==='mandiri')return r==='owner'||r==='student';if(id==='lapmurid'||id==='evaluasi')return r==='owner';if(id==='lapujian'||id==='peringkat')return r==='owner';if(id==='lapakun'||id==='lapluar')return r==='admin'&&!isSub();if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||(r==='admin'&&!isSub());return true};
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
@@ -707,7 +707,7 @@ function goto(id){
 }
 function openMenu(){
   const d=$('#drawer');
-  d.replaceChildren(el('nav',{'aria-label':'Menu utama'},btn('✕',()=>d.hidden=true,{class:'close','aria-label':'Tutup menu',title:'Tutup menu'}),...MENU.filter(([id])=>MENU_OK(id)).map(([id,t])=>btn(t,()=>{parentTab=null;goto(id)},{id:'m-'+id}))));
+  d.replaceChildren(el('nav',{'aria-label':'Menu utama'},btn('✕',()=>d.hidden=true,{class:'close','aria-label':'Tutup menu',title:'Tutup menu'}),...MENU.filter(([id,,only])=>MENU_OK(id)&&(!only||only===SESS.role)).map(([id,t])=>btn(t,()=>{parentTab=null;goto(id)},{id:'m-'+id}))));
   d.onclick=e=>{if(e.target===d)d.hidden=true};d.hidden=false;
 }
 function page(title,...kids){
@@ -2813,7 +2813,7 @@ const TOOLS={
 TOOLS.lapujian[0]='Laporan Ulangan & Ujian';
 const needOnline=()=>SESS.role==='owner'&&!SESS.p?.can_online?[card('',el('p',{class:'mut'},'Ujian online belum diaktifkan untuk akunmu. Minta Admin mengaktifkannya.'))]:null;
 function toolGo(id){TOOL=id;if(id==='mandiri'){MD.loaded=false;MD.loading=false;MD.err='';MD.sid='';MD.kind='';MD.kelas='';MD.limit=100}if(id==='pengumuman'){NT.sent=null;NT.owners=null;NT.sel.clear();NT.aud='all'}if(id==='lapakun'||id==='lapluar')LA.k='ujian';toolPage()}
-function toolPage(){const [t,fn]=TOOLS[TOOL];page(t,...fn());}
+function toolPage(){let [t,fn]=TOOLS[TOOL];if(TOOL==='mandiri')t=SESS.role==='student'?'Data Belajar Mandiri':'Laporan Belajar Mandiri';page(t,...fn());}
 
 /* laporan ujian: Ujian (kode di akun) dan Ujian Online */
 const LU={k:'',ak:'ujian',code:'',who:''};
@@ -3659,8 +3659,8 @@ const fsz=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(0,Math.round(b/102
 function tabSaStore(){
   if(!SS.d){if(!SS.loading&&!SS.err)loadSS();return [card('',el('p',{class:'mut'},SS.err||'Memuat…'),SS.err?btn('Coba lagi',()=>{SS.err='';redraw()},{class:'pri'}):null)]}
   const d=SS.d;
-  const row=(what,title,info,n,label,confirm)=>el('div',{class:'item ss-row'},el('div',{},el('b',{},title),el('div',{class:'mut'},info),el('div',{class:'mut'},label)),
-    btn('Bersihkan',()=>{if(!n)return toast('Tidak ada yang perlu dibersihkan.');ask('Bersihkan: '+title+'?',confirm,'Bersihkan',async()=>{try{const r=await api('cat_sa_purge',{p_token:TOKEN,p_what:what,p_group:null});toast(`${r} data dibersihkan.`);SS.d=null;redraw()}catch(e){apiFail(e)}})},{class:'ss-go ss-'+what,id:'ss-'+what}));
+  const row=(what,title,info,n,label,confirm)=>el('div',{class:'item ss-row'},el('div',{style:'flex:1'},el('b',{},title),el('div',{class:'mut'},info),el('div',{class:'mut'},label)),
+    btn('🧹 Bersihkan',()=>{if(!n)return toast('Tidak ada yang perlu dibersihkan.');ask('Bersihkan: '+title+'?',confirm,'Bersihkan',async()=>{try{const r=await api('cat_sa_purge',{p_token:TOKEN,p_what:what,p_group:null});toast(`${r} data dibersihkan.`);SS.d=null;redraw()}catch(e){apiFail(e)}})},{class:'ss-go ss-'+what,id:'ss-'+what}));
   return [card('Data kelompok',el('p',{class:'mut'},`Total data kelompokmu: ${fsz(d.data)}. Yang dibersihkan hanya data yang sudah tidak terpakai. Nilai, hasil ujian aktif, dan catatan belajar mandiri tidak ikut terhapus.`)),
     card('Bisa dibersihkan',
       row('results_s','Hasil murid yang sudah dihapus guru','Sudah disembunyikan guru, masih memakan tempat.',d.rs_del,`${d.rs_del} hasil`,'Hasil yang sudah dihapus guru dibuang permanen.'),
