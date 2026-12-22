@@ -3397,19 +3397,21 @@ function saForm(s){
     if(r.pass&&!/^[A-Za-z0-9]{4,20}$/.test(r.pass))return bad(ERR.format_password);
     if(r.pin&&!/^\d{4,6}$/.test(r.pin))return bad(ERR.format_pin);
     const b=$('#sa-save');busy(b,'Menyimpan…');
-    try{const res=await api('cat_admin_sa_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_nick:r.nick,p_group:s?s.group:(gsel||null),p_pass:r.pass,p_pin:r.pin,p_lock:SA.lock,p_kind:(s||gsel)?null:kd,p_level:(s||gsel)?null:(kd==='sekolah'?lvl:null),p_gname:r.gname||null});
+    try{const res=await api('cat_admin_sa_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_nick:r.nick,p_group:s?s.group:(gsel||null),p_pass:r.pass,p_pin:r.pin,p_lock:SA.lock,p_kind:(!s&&gsel)?null:kd,p_level:(!s&&gsel)?null:(kd==='sekolah'?lvl:null),p_gname:r.gname||null});
       if(!res.ok){idle_(b);return bad(errText({message:res.error}))}
       toast('Akun disimpan.'+(res.locked?` Wewenang kelola murid ${res.locked} guru dimatikan.`:''))}
     catch(e){idle_(b);return bad(errText(e))}
     saReload();
   };
-  return [card(s?'Ubah Sub Admin':'Sub Admin baru',el('div',{class:'grid'},
-      field('sa-full','Nama panjang',{value:v('full')}),field('sa-nick','Nama panggilan',{value:v('nick')}),field('sa-user','Username',{value:v('user'),autocapitalize:'none'}),
-      (!s&&free.length)?select('sa-exist','Kelompok',[['','Kelompok baru'],...free.map(g=>[g.id,'Pakai kelompok lama: '+g.name])],gsel,x=>{gsel=x;$('#sa-new-box').hidden=!!x}):null,
+  return [card(s?'Ubah Sub Admin':'Sub Admin baru',
+    el('div',{class:'grid g2'},field('sa-full','Nama panjang',{value:v('full')}),field('sa-nick','Nama panggilan',{value:v('nick')})),
+    (!s&&free.length)?el('div',{class:'grid g2'},select('sa-exist','Kelompok',[['','Kelompok baru'],...free.map(g=>[g.id,'Pakai kelompok lama: '+g.name])],gsel,x=>{gsel=x;$('#sa-new-box').hidden=!!x})):null,
+    el('div',{class:'grid g2'},
       el('div',{id:'sa-new-box'},s?field('sa-gname','Nama kelompok',{value:s.gname||''}):field('sa-gname','Nama kelompok (misal SDN 1 Merdeka)',{})),
-      s?null:select('sa-kind','Jenis kelompok (kelompok baru)',[['sekolah','Sekolah'],['universitas','Universitas'],['institusi','Institusi'],['organisasi','Organisasi'],['kelompok','Kelompok'],['keluarga','Keluarga'],['umum','Umum']],kd,x=>{kd=x;$('#sa-lvl-box').hidden=x!=='sekolah'}),
-      s?null:el('div',{id:'sa-lvl-box',hidden:kd!=='sekolah'},select('sa-lvl','Jenjang sekolah',[['sd','SD/MI (Kelas 1 sampai 6)'],['smp','SMP/MTs (Kelas 7 sampai 9)'],['sma','SMA/MA (Kelas 10 sampai 12)']],lvl,x=>{lvl=x})),
-      s?el('p',{class:'mut'},'Jenis kelompok: '+(s.kind||'umum')+'. Grup diatur oleh Sub Admin.'):el('p',{class:'mut'},'Sekolah: grup berupa kelas sesuai jenjang. Jenis lain: grup awal A, B, C, D yang bisa diubah Sub Admin.'),
+      select('sa-kind',s?'Jenis kelompok':'Jenis kelompok (kelompok baru)',[['sekolah','Sekolah'],['universitas','Universitas'],['institusi','Institusi'],['organisasi','Organisasi'],['kelompok','Kelompok'],['keluarga','Keluarga'],['umum','Umum']],kd,x=>{kd=x;$('#sa-lvl-box').hidden=x!=='sekolah'})),
+    el('div',{id:'sa-lvl-box',hidden:kd!=='sekolah'},select('sa-lvl','Jenjang sekolah',[['sd','SD/MI (Kelas 1 sampai 6)'],['smp','SMP/MTs (Kelas 7 sampai 9)'],['sma','SMA/MA (Kelas 10 sampai 12)']],lvl,x=>{lvl=x})),
+    s?el('p',{class:'mut'},'Mengubah jenis tidak mengubah grup yang sudah ada; grup diatur Sub Admin. Jenis mengatur istilah menu (guru, murid, dan seterusnya).'):el('p',{class:'mut'},'Sekolah: grup berupa kelas sesuai jenjang. Jenis lain: grup awal A, B, C, D yang bisa diubah Sub Admin.'),
+    el('div',{class:'grid'},field('sa-user','Username',{value:v('user'),autocapitalize:'none'}),
       field('sa-pass',s?'Password baru (kosongkan bila tidak diganti)':'Password (huruf atau angka)',{autocomplete:'new-password'}),field('sa-pin',s?'PIN baru (kosongkan bila tidak diganti)':'PIN (4 sampai 6 angka)',{inputmode:'numeric',maxlength:6,autocomplete:'off'})),
     s?credBox(s):null,
     s?null:el('label',{class:'check',style:'display:block;margin:10px 0'},el('input',{type:'checkbox',id:'sa-lock',checked:SA.lock,onchange:e=>{SA.lock=e.target.checked}}),' Matikan wewenang kelola murid semua guru di kelompok ini (hanya Sub Admin yang mendaftarkan murid). Sub Admin bisa menyalakannya lagi per guru.'),
@@ -3471,8 +3473,20 @@ function tabSaProfil(){
   const lv={sd:'SD/MI (kelas 1–6)',smp:'SMP/MTs (kelas 7–9)',sma:'SMA/MA (kelas 10–12)'}[p.glevel];
   Promise.all([api('cat_admin_list',{p_token:TOKEN}),api('cat_group_students',{p_token:TOKEN})]).then(([o,s])=>{
     const row=(l,v,id)=>el('div',{class:'item'},el('div',{},el('b',{},l),el('div',{id,class:'mut'},String(v))));
+    const err=el('div');
+    const save=async()=>{
+      const full=$('#sp-full').value.trim(),gname=$('#sp-gn').value.trim(),bad=t=>err.replaceChildren(msg('err',t));
+      if(full.length<2)return bad('Nama minimal 2 huruf.');
+      if(gname.length<2||gname.length>40)return bad('Nama kelompok 2 sampai 40 huruf.');
+      const b=$('#sp-save');busy(b,'Menyimpan…');
+      try{const r=await api('cat_sa_profile_save',{p_token:TOKEN,p_full:full,p_gname:gname});idle_(b);
+        if(!r.ok)return bad(r.error==='nama_dipakai'?'Nama kelompok itu sudah dipakai kelompok lain.':errText({message:r.error}));
+        p.full=r.full;p.gname=r.gname;toast('Profil disimpan.');redraw()}
+      catch(e){idle_(b);bad(errText(e))}
+    };
     box.replaceChildren(card('Profil Sub Admin',
-      row('Nama',p.full||p.nick,'sp-nama'),row('Username',p.user,'sp-user'),row('Jenis kelompok',jen+(p.gkind==='sekolah'&&lv?' · '+lv:''),'sp-jenis'),row('Nama kelompok',p.gname||'-','sp-gname'),
+      field('sp-full','Nama',{value:p.full||p.nick||'',maxlength:'60'}),field('sp-gn','Nama kelompok',{value:p.gname||'',maxlength:'40'}),err,el('p',{},btn('Simpan profil',save,{class:'pri',id:'sp-save'})),
+      row('Username',p.user+' (diatur Admin)','sp-user'),row('Jenis kelompok',jen+(p.gkind==='sekolah'&&lv?' · '+lv:''),'sp-jenis'),
       row('Jumlah akun '+k.G.toLowerCase(),o.length,'sp-ng'),row('Jumlah akun '+k.M.toLowerCase(),s.length,'sp-ns')))
   }).catch(e=>box.replaceChildren(msg('err',errText(e))));
   return [box];
