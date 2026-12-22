@@ -21,6 +21,9 @@ Istilah menyesuaikan jenis kelompok: sekolah (Guru, Murid, Kelas), universitas (
 - Grup di dalam kelompok. Satu murid boleh masuk beberapa grup (misalnya beberapa mata pelajaran di lembaga bimbingan) dan tetap dihitung satu akun. Menghapus grup tidak menghapus akun: murid atau guru yang masih punya grup lain tetap di grup itu, yang tidak punya grup lain menjadi "Tanpa grup".
 - Laporan Anak, Laporan Ulangan & Ujian, Peringkat Nilai, dan Laporan Belajar Mandiri, dengan filter grup. Hasil dari soal yang diunggah sendiri oleh murid ditulis dengan kode "mandiri".
 - Kendala Ulangan & Ujian: memberi jatah mengerjakan lagi, memulihkan peserta ujian online yang didiskualifikasi, dan riwayat tindakannya.
+- Kunci nama (Sub Admin, menu Profil): nama sekolah, universitas, institusi, dan sejenisnya dibuat sama untuk semua guru dan murid di kelompok. Isian nama di profil mereka ikut terkunci, dan ikut berubah bila nama kelompok diganti. Tidak tersedia untuk kelompok keluarga.
+- Profil guru: nomor pegawai/NIP, sekolah atau lembaga, jenjang, jenis kelamin, tanggal lahir, bidang ajar, nomor kontak, dan target nilai untuk murid.
+- Untuk kelompok selain sekolah, universitas, dan keluarga, istilah "Kelas" diganti "Grup" (isian murid, impor, dan "Pindah Grup" menggantikan "Naik Kelas").
 - Pengumuman searah ke semua, ke akun tertentu, atau ke grup tertentu (oleh Sub Admin dan guru).
 - Aktivitas dan Rekapitulasi (Sub Admin): siapa melakukan apa dan kapan, serta ringkasan jumlah akun, hasil, dan tindakan penting dalam 7 hari sampai 1 tahun. Menampilkan password akun juga dicatat di sini.
 - Cadangan kelompok yang dibuat otomatis tiap Minggu pukul 00.05 WIB oleh server (2 salinan terakhir), serta cadangan manual yang bisa diunduh dan dipulihkan.

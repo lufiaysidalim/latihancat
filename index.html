@@ -1452,7 +1452,7 @@ function parentPage(){
   const OW=curOwner();
   if(!parentOpen)return pinGate('Pengaturan',parentPage);
   page('Pengaturan',
-    ...(isMgrO()?HUBGROUPS.map(([gt,k])=>gt==='Murid'?['Akun',['murid','grup','pgrup','owners']]:[gt,k]):HUBGROUPS).flatMap(([gt,keys])=>{const its=PARENT.filter(p=>keys.includes(p[0])&&((!['murid','pindah','naik'].includes(p[0])||SESS.p?.can_manage!==false)&&(!['grup','pgrup'].includes(p[0])||isMgrO())&&(p[0]!=='owners'||SESS.p?.mt===true))).sort((x,y)=>keys.indexOf(x[0])-keys.indexOf(y[0]));
+    ...(isMgrO()?HUBGROUPS.map(([gt,k])=>gt==='Murid'?['Akun',['murid','grup','pgrup','owners']]:[gt,k]):HUBGROUPS).flatMap(([gt,keys])=>{const its=PARENT.filter(p=>keys.includes(p[0])&&((!['murid','pindah','naik'].includes(p[0])||SESS.p?.can_manage!==false)&&(p[0]!=='naik'||useKelas())&&(!['grup','pgrup'].includes(p[0])||isMgrO())&&(p[0]!=='owners'||SESS.p?.mt===true))).sort((x,y)=>keys.indexOf(x[0])-keys.indexOf(y[0]));
       return its.length?[el('h2',{class:'hubgrp'},gt),el('div',{class:'tiles hub'},...its.map(([k,icon,title,info])=>btn([el('span',{class:'ico'},icon),el('span',{},el('b',{},['grup','pgrup'].includes(k)?SUBT[k]()[1]:title),el('span',{class:'mut'},info()))],()=>{parentTab=k;editId=null;shownKey='';parentPage()},{id:'tab-'+k})))]:[]}),
     el('p',{},btn('🔒 Kunci kembali',()=>goto('home'),{id:'lock'})),
     el('p',{class:'mut'},'Menu terkunci sendiri bila tidak disentuh 10 menit.'));
@@ -2200,15 +2200,28 @@ function tabCreds(){
   return [pinCard,pwCard];
 }
 function tabProfile(){
-  const o=curOwner(),err=el('div');
-  const go=async()=>{const full=$('#pr-full').value.trim(),nick=$('#pr-nick').value.trim(),title=$('#pr-role').value;
+  const o=curOwner(),p=SESS.p||{},x=p.extra||{},err=el('div'),lock=schoolLocked();
+  const g=id=>$('#'+id).value.trim();
+  const go=async()=>{const full=g('pr-full'),nick=g('pr-nick'),title=$('#pr-role').value;
     if(!full||!nick)return err.replaceChildren(msg('err','Nama panjang dan nama panggilan wajib diisi.'));
     const b=$('#pr-save');busy(b,'Menyimpan…');
-    try{const r=await api('cat_update_profile',{p_token:TOKEN,p_full:full,p_nick:nick,p_title:title});if(!r.ok){idle_(b);return err.replaceChildren(msg('err',errText({message:r.error})))}}
+    try{const r=await api('cat_owner_profile_save',{p_token:TOKEN,p_full:full,p_nick:nick,p_title:title,p_no:g('pr-no'),p_school:lock?'':g('pr-school'),
+        p_extra:{jenjang:$('#pr-jenjang').value,gender:$('#pr-gender').value,lahir:g('pr-lahir'),bidang:g('pr-bidang'),kontak:g('pr-kontak'),target:g('pr-target')}});
+      if(!r.ok){idle_(b);return err.replaceChildren(msg('err',errText({message:r.error})))}
+      SESS.p=Object.assign({},SESS.p,r.profile)}
     catch(e){idle_(b);return err.replaceChildren(msg('err',errText(e)))}
-    Object.assign(SESS.p,{full,nick,title});closeSheet();toast('Profil disimpan.')};
-  return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',roleOpts(o.role),o.role)),
-    el('p',{class:'mut'},'Username akun: '+o.user+' (diatur Admin).'),err,el('p',{},btn('Simpan profil',go,{class:'pri',id:'pr-save'})))];
+    closeSheet();toast('Profil disimpan.')};
+  const noLbl=p.gkind==='keluarga'?'Nomor induk (opsional)':'Nomor Pegawai / NIP';
+  return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',roleOpts(o.role),o.role),
+      field('pr-no',noLbl,{value:p.sno||''}),
+      field('pr-school',schoolLbl()+(lock?' (diatur Sub Admin)':''),lock?{value:p.gname,disabled:'disabled'}:{value:p.school||''}),
+      select('pr-jenjang','Jenjang',[['','—'],...['SD/MI','SMP/MTs','SMA/SMK/MA','D3','S1','S2','S3','Umum'].map(j=>[j,j])],x.jenjang||''),
+      select('pr-gender','Jenis kelamin',[['','—'],['L','Laki-laki'],['P','Perempuan']],x.gender||''),
+      field('pr-lahir','Tanggal lahir',{type:'date',value:x.lahir||''}),
+      field('pr-bidang','Bidang Ajar (misal Matematika, Bahasa Indonesia)',{value:x.bidang||''}),
+      field('pr-kontak','No. Kontak',{value:x.kontak||'',inputmode:'tel'}),
+      field('pr-target','Target nilai untuk murid-muridmu (opsional)',{value:x.target||'',inputmode:'numeric'})),
+    el('p',{class:'mut'},'Username akun: '+o.user+' (diatur Admin).'+(lock?' Nama '+schoolLbl().toLowerCase()+' sama untuk semua akun di kelompokmu.':'')),err,el('p',{},btn('Simpan profil',go,{class:'pri',id:'pr-save'})))];
 }
 
 
@@ -2485,6 +2498,11 @@ async function flushSub(){
 const GKEYS=['owners','murid','pindah','naik','kelas','pguru','grup','salap','sacad','sabak'];
 const AG={id:null,name:'',groups:null,members:[],loading:false,err:''};
 const isAdm=()=>SESS.role==='admin'&&!isSub();
+const KELAS_KINDS=['sekolah','universitas','keluarga'];
+const useKelas=()=>{const k=SESS.p?.gkind;return !k||KELAS_KINDS.includes(k)};
+const SCHL={sekolah:'Sekolah',universitas:'Universitas',institusi:'Institusi',organisasi:'Organisasi',kelompok:'Lembaga',keluarga:'Sekolah',umum:'Instansi / lembaga'};
+const schoolLbl=()=>SCHL[SESS.p?.gkind]||'Sekolah / Universitas / Institusi';
+const schoolLocked=()=>!!SESS.p?.glock&&!!SESS.p?.gname;
 const isMgrO=()=>SESS.role==='owner'&&!!SESS.grp&&SESS.p?.can_manage!==false;
 const canG=()=>isSub()||isAdm()||SESS.p?.mt===true;
 const grpF=l=>isAdm()&&AG.id?l.filter(o=>AG.id==='none'?!o.gid:o.gid===AG.id):l;
@@ -2723,7 +2741,7 @@ const grpNames=subs=>(subs||[]).map(grpNm).filter(Boolean).join(', ');
 const grpOfS=sid=>subsOfS((STU.list||[]).find(s=>s.id===sid));
 const grpSel=(id,cur,on)=>(STU.subs||[]).length?select(id,KT().P,[['','Semua '+KT().P.toLowerCase()],...STU.subs.map(g=>[g.id,g.name]),['-','Tanpa '+KT().P.toLowerCase()]],cur||'',on):null;
 const grpOk=(f,subs)=>!f||(f==='-'?!(subs||[]).length:(subs||[]).includes(f));
-const kelasList=()=>[...new Set((STU.list||[]).map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+const kelasList=()=>!useKelas()?[]:[...new Set((STU.list||[]).map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
 /* pilih kelas untuk sebuah kode soal; kosong = semua kelas murid */
 function kelasField(id,cur){
   if(!STU.loaded&&!STU.loading&&SESS.role==='owner'){STU.loading=true;loadStu().finally(()=>{STU.loading=false})}
@@ -2740,7 +2758,7 @@ function kelasField(id,cur){
 function importDialog(){
   const m=$('#modal'),adm=SESS.role==='admin',err=el('div'),out=el('div');let rows=[];
   const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const HK={full:['nama','namamurid','namaanak','namamahasiswa','name','namalengkap'],user:['username','user','akun'],pass:['password','pass','sandi','katasandi'],kelas:['kelas','kelompok','class','rombel'],no:['no','noabsen','absen','nis','nim','nomor'],school:['sekolah','universitas','institusi','school','asal']};
+  const HK={full:['nama','namamurid','namaanak','namamahasiswa','name','namalengkap'],user:['username','user','akun'],pass:['password','pass','sandi','katasandi'],kelas:['kelas','kelompok','class','rombel','grup','group'],no:['no','noabsen','absen','nis','nim','nomor'],school:['sekolah','universitas','institusi','school','asal']};
   const parse=txt=>{const d=(txt.split('\n')[0].match(/;/g)||[]).length>(txt.split('\n')[0].match(/,/g)||[]).length?';':',';
     return txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim()).map(l=>{const r=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){r.push(c);c=''}else c+=ch}r.push(c);return r})};
   const build=data=>{
@@ -2762,16 +2780,20 @@ function importDialog(){
   const info=el('div');
   const draw=()=>{
     info.replaceChildren(rows.length?el('div',{},el('p',{},`${rows.length} murid siap diimpor.`),
-      table(['Nama','Username','Kelas'],rows.slice(0,5).map(r=>[r.full,r.user,r.kelas||'-'])),rows.length>5?el('p',{class:'mut'},'…dan '+(rows.length-5)+' lainnya'):null,
+      table(['Nama','Username',useKelas()?'Kelas':KT().P],rows.slice(0,5).map(r=>[r.full,r.user,r.kelas||'-'])),rows.length>5?el('p',{class:'mut'},'…dan '+(rows.length-5)+' lainnya'):null,
       btn('Impor '+rows.length+' murid',go,{class:'pri',id:'imp-go'})):el('p',{class:'mut'},'Belum ada file.'))};
   const go=async()=>{
     const b=$('#imp-go');busy(b,'Mengimpor…');const res=[];
-    try{for(let i=0;i<rows.length;i+=100){res.push(...await api('cat_student_import',{p_token:TOKEN,p_rows:rows.slice(i,i+100),p_owner:(adm&&!isSub())?STU.owner:(isSub()?autoOwner(''):null)}))}}
+    const kls=useKelas();
+    try{for(let i=0;i<rows.length;i+=100){res.push(...await api('cat_student_import',{p_token:TOKEN,p_rows:rows.slice(i,i+100).map(r=>kls?r:{...r,kelas:''}),p_owner:(adm&&!isSub())?STU.owner:(isSub()?autoOwner(''):null)}))}}
     catch(e){idle_(b);return err.replaceChildren(msg('err',errText(e)))}
     STU.loaded=false;const ok=res.filter(x=>x.ok),bad=res.filter(x=>!x.ok);
-    const done=el('div',{},msg('ok',`${ok.length} murid berhasil diimpor.`+(bad.length?` ${bad.length} gagal.`:'')),
+    let nG=0;
+    if(!kls&&(STU.subs||[]).length){const by=new Map();for(const x of ok){const nm=(rows[x.row-1]?.kelas||'').trim().toLowerCase();const g=(STU.subs||[]).find(s=>s.name.toLowerCase()===nm);if(g&&x.id){if(!by.has(g.id))by.set(g.id,[]);by.get(g.id).push(x.id)}}
+      for(const [gid,ids] of by){try{const rs=await api('cat_student_subs',{p_token:TOKEN,p_ids:ids,p_add:[gid],p_remove:[],p_replace:false});if(rs&&rs.ok!==false)nG+=ids.length}catch(e){}}}
+    const done=el('div',{},msg('ok',`${ok.length} murid berhasil diimpor.`+(nG?` ${nG} dimasukkan ke ${KT().P.toLowerCase()}.`:'')+(bad.length?` ${bad.length} gagal.`:'')),
       ...bad.slice(0,15).map(x=>el('p',{class:'mut'},`Baris ${x.row} (${x.user}): ${errText({message:x.error})}`)),
-      ok.length?btn('⬇ Unduh daftar username dan password',()=>csvSave('Akun_Murid',['Nama','Username','Password','Kelas'],ok.map(x=>{const r=rows[x.row-1];return [r.full,x.user,x.pass,r.kelas]})),{id:'imp-dl'}):null,
+      ok.length?btn('⬇ Unduh daftar username dan password',()=>csvSave('Akun_Murid',['Nama','Username','Password',useKelas()?'Kelas':KT().P],ok.map(x=>{const r=rows[x.row-1];return [r.full,x.user,x.pass,r.kelas]})),{id:'imp-dl'}):null,
       btn('Selesai',()=>{m.hidden=true;redraw()},{class:'pri',id:'imp-done'}));
     out.replaceChildren(done);info.replaceChildren();
   };
@@ -2781,8 +2803,8 @@ function importDialog(){
       if(rows.length>300){rows=rows.slice(0,300);err.replaceChildren(msg('warn','Dibatasi 300 murid sekali impor. Sisanya impor lagi.'))}}
     catch(e){rows=[];err.replaceChildren(msg('err','File tidak bisa dibaca: '+(e.message||e)))}draw()};
   m.hidden=false;m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true',style:'max-height:90vh;overflow:auto'},el('h2',{},'Impor murid dari Excel'),
-    el('p',{class:'mut'},'Kolom: Nama, Username, Password, Kelas, No. absen, Sekolah. Hanya Nama yang wajib. Username dan password kosong dibuatkan otomatis. Baris pertama boleh judul kolom.'),
-    btn('⬇ Unduh template',()=>csvSave('Template_Murid',['Nama','Username','Password','Kelas','No. absen','Sekolah'],[['Budi Santoso','budi7a','','7A','1','SMP Contoh'],['Siti Aminah','','','7A','2','SMP Contoh']]),{id:'imp-tpl'}),
+    el('p',{class:'mut'},'Kolom: Nama, Username, Password, '+(useKelas()?'Kelas':KT().P+' (nama '+KT().P.toLowerCase()+' yang sudah ada)')+', No. absen, '+schoolLbl()+'. Hanya Nama yang wajib. Username dan password kosong dibuatkan otomatis. Baris pertama boleh judul kolom.'),
+    btn('⬇ Unduh template',()=>csvSave('Template_Murid',['Nama','Username','Password',useKelas()?'Kelas':KT().P,'No. absen',schoolLbl()],[['Budi Santoso','budi7a','',useKelas()?'7A':KT().P+' A','1',useKelas()?'SMP Contoh':'Nama '+schoolLbl()],['Siti Aminah','','','7A','2','SMP Contoh']]),{id:'imp-tpl'}),
     el('div',{},el('label',{for:'imp-file'},'Pilih file .xlsx atau .csv'),f),err,info,out,btn('Tutup',()=>{m.hidden=true},{id:'imp-close'})));
   draw();
 }
@@ -2795,7 +2817,7 @@ function stuCred(s){
 function stuForm(s){
   const err=el('div'),v=k=>s?s[k]:'',adm=SESS.role==='admin';let gsubs=s?[...subsOfS(s)]:(STU.presetSub?[STU.presetSub]:[]);
   const save_=async()=>{
-    const r={full:$('#st-full').value.trim(),user:$('#st-user').value.trim(),no:$('#st-no').value.trim(),kelas:$('#st-kelas').value.trim(),school:$('#st-school').value.trim(),pass:$('#st-pass')?$('#st-pass').value:''},bad=t=>err.replaceChildren(msg('err',t));
+    const r={full:$('#st-full').value.trim(),user:$('#st-user').value.trim(),no:$('#st-no').value.trim(),kelas:$('#st-kelas')?$('#st-kelas').value.trim():(s?s.kelas||'':''),school:$('#st-school').value.trim(),pass:$('#st-pass')?$('#st-pass').value:''},bad=t=>err.replaceChildren(msg('err',t));
     if(!r.full)return bad('Nama murid wajib diisi.');
     if(!/^[A-Za-z0-9._-]{3,20}$/.test(r.user))return bad('Username 3 sampai 20 karakter: huruf, angka, titik, garis bawah, atau strip.');
     if(!s&&!r.pass)return bad('Password wajib diisi untuk murid baru.');
@@ -2803,7 +2825,7 @@ function stuForm(s){
     if(!s&&isSub()&&!ow)return bad('Belum ada akun '+KT().G.toLowerCase()+' di kelompokmu. Buat dulu akun '+KT().G.toLowerCase()+'.');
     if(r.pass&&!/^[A-Za-z0-9]{4,20}$/.test(r.pass))return bad(ERR.format_password);
     const b=$('#st-save');busy(b,'Menyimpan…');
-    try{const res=await api('cat_student_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_no:r.no,p_school:r.school,p_pass:r.pass,p_owner:(!s&&isSub())?ow:ownFor(s),p_class:r.kelas});
+    try{const res=await api('cat_student_save',{p_token:TOKEN,p_id:s?s.id:null,p_user:r.user,p_full:r.full,p_no:r.no,p_school:schoolLocked()?'':r.school,p_pass:r.pass,p_owner:(!s&&isSub())?ow:ownFor(s),p_class:r.kelas});
       if(!res.ok){idle_(b);return bad(errText({message:res.error}))}
       if((STU.subs||[]).length&&[...gsubs].sort().join()!==[...subsOfS(s)].sort().join()){const rs=await api('cat_student_subs',{p_token:TOKEN,p_ids:[res.id||s?.id],p_add:gsubs,p_remove:[],p_replace:true});if(rs&&rs.ok===false){idle_(b);return bad(errText({message:rs.error}))}}}
     catch(e){idle_(b);return bad(errText(e))}
@@ -2812,7 +2834,7 @@ function stuForm(s){
   return [card(s?'Ubah akun':'Akun baru',el('div',{class:'grid'},field('st-full','Nama murid',{value:v('full')}),field('st-user','Username',{value:v('user'),autocapitalize:'none'}),
     (!s||(adm&&!isSub()))?field('st-pass',s?'Password baru (kosongkan bila tidak diganti)':'Password awal (huruf atau angka)',{autocomplete:'new-password'}):null,
     (STU.subs||[]).length?el('div',{id:'st-sub'},el('label',{},KT().P+' (boleh lebih dari satu)'),...STU.subs.map(g=>el('label',{class:'check',style:'display:block;margin:4px 0'},el('input',{type:'checkbox',class:'st-sub-ck',value:g.id,checked:gsubs.includes(g.id),onchange:e=>{gsubs=e.target.checked?[...new Set([...gsubs,g.id])]:gsubs.filter(i=>i!==g.id)}}),' '+g.name))):null,
-    field('st-kelas','Kelas / kelompok',{value:v('kelas'),list:'st-kl',placeholder:'contoh: 7A'}),el('datalist',{id:'st-kl'},...kelasList().map(k=>el('option',{value:k}))),field('st-no','No. absen / NIS',{value:v('no')}),field('st-school','Sekolah / Universitas / Institusi',{value:v('school')})),
+    ...(useKelas()?[field('st-kelas','Kelas / kelompok',{value:v('kelas'),list:'st-kl',placeholder:'contoh: 7A'}),el('datalist',{id:'st-kl'},...kelasList().map(k=>el('option',{value:k})))]:[]),field('st-no','No. absen / NIS',{value:v('no')}),field('st-school',schoolLbl()+(schoolLocked()?' (dikunci)':''),schoolLocked()?{value:SESS.p.gname,disabled:'disabled'}:{value:v('school')})),
     s&&isSub()&&stuCred(s),
     s&&!isSub()&&el('p',{class:'mut'},'Password sekarang: '+(s.pass||'(belum tercatat)')+((adm&&!isSub())?'':'. Setelah dibuat, password hanya bisa diganti oleh murid sendiri atau Admin.')),
     s&&isSub()&&el('p',{class:'mut'},'Password hanya bisa diganti oleh '+KT().M.toLowerCase()+' sendiri atau Admin.'),
@@ -3107,7 +3129,7 @@ function profilePage(){
   const g=id=>$('#'+id).value.trim();
   const saveP=async()=>{
     if(!g('pf-full'))return err.replaceChildren(msg('err','Nama lengkap wajib diisi.'));
-    try{const r=await api('cat_student_profile_save',{p_token:TOKEN,p_full:g('pf-full'),p_nick:g('pf-nick'),p_no:g('pf-no'),p_school:g('pf-school'),p_extra:{jenjang:$('#pf-jenjang').value,gender:$('#pf-gender').value,lahir:g('pf-lahir'),wali:g('pf-wali'),kontak:g('pf-kontak'),target:g('pf-target')}});
+    try{const r=await api('cat_student_profile_save',{p_token:TOKEN,p_full:g('pf-full'),p_nick:g('pf-nick'),p_no:g('pf-no'),p_school:schoolLocked()?'':g('pf-school'),p_extra:{jenjang:$('#pf-jenjang').value,gender:$('#pf-gender').value,lahir:g('pf-lahir'),wali:g('pf-wali'),kontak:g('pf-kontak'),target:g('pf-target')}});
       if(!r.ok)return err.replaceChildren(msg('err',errText({message:r.error})));
       SESS.p=r.profile;err.replaceChildren(msg('good','Profil tersimpan.'));toast('Profil tersimpan.')}
     catch(e){err.replaceChildren(msg('err',errText(e)))}
@@ -3121,7 +3143,7 @@ function profilePage(){
   };
   page('Profil Saya',
     card('Data diri',el('p',{class:'mut'},`Username: ${p.user} (tidak bisa diubah).${p.sub_name?` Kamu berada di ${KT().P.toLowerCase()} ${p.sub_name}.`:''} Nama dan nomor di bawah ikut tertulis di hasil ujianmu, jadi isi dengan benar.`),
-      el('div',{class:'grid'},field('pf-full','Nama lengkap',{value:p.full||''}),field('pf-nick','Nama panggilan',{value:p.nick||''}),field('pf-no','No. absen / NIS / NIM',{value:p.sno||''}),field('pf-school','Sekolah / Universitas / Institusi',{value:p.school||''}),
+      el('div',{class:'grid'},field('pf-full','Nama lengkap',{value:p.full||''}),field('pf-nick','Nama panggilan',{value:p.nick||''}),field('pf-no','No. absen / NIS / NIM',{value:p.sno||''}),field('pf-school',schoolLbl()+(schoolLocked()?' (diatur Sub Admin)':''),schoolLocked()?{value:p.gname,disabled:'disabled'}:{value:p.school||''}),
         select('pf-jenjang','Jenjang',[['','—'],...['SD/MI','SMP/MTs','SMA/SMK/MA','D3','S1','S2','S3','Umum'].map(j=>[j,j])],x.jenjang||''),
         select('pf-gender','Jenis kelamin',[['','—'],['L','Laki-laki'],['P','Perempuan']],x.gender||''),
         field('pf-lahir','Tanggal lahir',{type:'date',value:x.lahir||''}),
@@ -3667,7 +3689,7 @@ function tabSaReport(){
   if(SR.loading||(!SR.data&&!SR.err))return [...out,card('',el('p',{class:'mut'},'Memuat…'))];
   if(SR.err)return [...out,card('',msg('err',SR.err))];
   const subIds=new Set((STU.subs||[]).map(g=>g.id)),inSubs=s=>(s.subs||[]).some(i=>subIds.has(i));
-  const ks=[...new Set(SR.data.students.map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+  const ks=!useKelas()?[]:[...new Set(SR.data.students.map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
   if(isSub())out[0].append(select('sr-grup',KT().P,[['','Semua ('+SR.data.students.length+')'],...(STU.subs||[]).map(g=>[g.id,g.name+' ('+SR.data.students.filter(s=>inSub(s,g.id)).length+')']),['-','Tanpa '+KT().P.toLowerCase()+' ('+SR.data.students.filter(s=>!inSubs(s)).length+')']],SR.g||'',v=>{SR.g=v;redraw()}));
   else out[0].append(select('sr-kelas','Kelas',[['','Semua kelas'],...ks.map(k=>[k,k])],SR.kelas,v=>{SR.kelas=v;redraw()}));
   const num=h=>typeof h.score==='number'?h.score:parseFloat(h.score);
@@ -3762,18 +3784,21 @@ function tabSaProfil(){
   Promise.all([api('cat_admin_list',{p_token:TOKEN}),api('cat_group_students',{p_token:TOKEN})]).then(([o,s])=>{
     const row=(l,v,id)=>el('div',{class:'item'},el('div',{},el('b',{},l),el('div',{id,class:'mut'},String(v))));
     const err=el('div');
+    let lk=!!p.glock;
     const save=async()=>{
       const full=$('#sp-full').value.trim(),gname=$('#sp-gn').value.trim(),bad=t=>err.replaceChildren(msg('err',t));
       if(full.length<2)return bad('Nama minimal 2 huruf.');
       if(gname.length<2||gname.length>40)return bad('Nama kelompok 2 sampai 40 huruf.');
       const b=$('#sp-save');busy(b,'Menyimpan…');
-      try{const r=await api('cat_sa_profile_save',{p_token:TOKEN,p_full:full,p_gname:gname});idle_(b);
+      try{const r=await api('cat_sa_profile_save',{p_token:TOKEN,p_full:full,p_gname:gname,p_lock:p.gkind==='keluarga'?null:lk});idle_(b);
         if(!r.ok)return bad(r.error==='nama_dipakai'?'Nama kelompok itu sudah dipakai kelompok lain.':errText({message:r.error}));
-        p.full=r.full;p.gname=r.gname;toast('Profil disimpan.');redraw()}
+        p.full=r.full;p.gname=r.gname;p.glock=r.glock;toast('Profil disimpan.'+(r.glock?` Nama ${schoolLbl().toLowerCase()} diseragamkan.`:''));redraw()}
       catch(e){idle_(b);bad(errText(e))}
     };
     box.replaceChildren(card('Profil Sub Admin',
-      field('sp-full','Nama',{value:p.full||p.nick||'',maxlength:'60'}),field('sp-gn','Nama kelompok',{value:p.gname||'',maxlength:'40'}),err,el('p',{},btn('Simpan profil',save,{class:'pri',id:'sp-save'})),
+      field('sp-full','Nama',{value:p.full||p.nick||'',maxlength:'60'}),field('sp-gn','Nama kelompok',{value:p.gname||'',maxlength:'40'}),
+      p.gkind==='keluarga'?null:el('label',{class:'check',style:'display:block;margin:10px 0 2px'},el('input',{type:'checkbox',id:'sp-lock',checked:lk,onchange:e=>{lk=e.target.checked}}),' Kunci nama '+schoolLbl().toLowerCase()+' untuk semua akun'),
+      p.gkind==='keluarga'?null:el('p',{class:'mut'},`Jika dicentang, isian ${schoolLbl()} di profil semua ${KT().G.toLowerCase()} dan ${KT().M.toLowerCase()} otomatis memakai nama kelompok di atas dan tidak bisa diubah.`),err,el('p',{},btn('Simpan profil',save,{class:'pri',id:'sp-save'})),
       row('Username',p.user+' (diatur Admin)','sp-user'),row('Jenis kelompok',jen+(p.gkind==='sekolah'&&lv?' · '+lv:''),'sp-jenis'),
       row('Jumlah akun '+k.G.toLowerCase(),o.length,'sp-ng'),row('Jumlah akun '+k.M.toLowerCase(),s.length,'sp-ns')))
   }).catch(e=>box.replaceChildren(msg('err',errText(e))));
