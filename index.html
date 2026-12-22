@@ -743,7 +743,7 @@ layout();
 
 /* ---------- beranda ---------- */
 function home(){
-  if(isSub())return page('Halo, Sub Admin!',el('div',{class:'tiles home'},btn('⚙️ Pengaturan',()=>goto('admin'),{id:'t-admin',class:'pri'}),btn('📣 Pengumuman',()=>goto('pengumuman'),{id:'t-notice',class:'purple'})));
+  if(SESS.role==='admin')return page(isSub()?'Halo, Sub Admin!':'Halo, Admin.');
   const saved=store.get(SKEY);
   page('Halo! Mau apa hari ini?',
     saved&&card(`Ada ${saved.info.kind||'ulangan'} yang belum selesai`,el('p',{},`${saved.info.name} · ${saved.meta}`),el('div',{class:'row'},
@@ -1440,6 +1440,7 @@ const admItem=k=>{const x=ADMIN.find(y=>y[0]===k);if(!x)return null;if(isSub()&&
 const ADMIN=[['subadmin','🏛️','Akun Sub Admin',()=>'Buat dan atur akun Sub Admin (kepala sekolah atau pengelola tiap kelompok)'],['owners','👥','Akun Orang Tua, Guru dan Dosen',()=>'Buat dan atur akun'],['murid','🎒','Akun Anak, Murid dan Mahasiswa',()=>'Lihat dan kelola akun anak, murid dan mahasiswa setiap akun orang tua, guru dan dosen'],['salap','📊','Laporan Kelompok',()=>'Lihat hasil murid per guru (hanya baca)'],['sacad','💾','Cadangkan Kelompok',()=>'Cadangkan dan pulihkan kelompok'],['sastore','🧹','Bersihkan Data Kelompok',()=>'Buang data yang sudah tidak perlu agar penyimpanan tidak penuh'],['pindah','🚚','Pindah Murid',()=>'Pindahkan murid ke guru lain dan atur guru murid'],['grup','🧩','Grup dan Kelas',()=>'Atur grup (kelas) di dalam kelompok'],['kelompok','🏫','Pembagian Kelompok',()=>'Kelola kelompok'],['naik','🎓','Naik Kelas',()=>'Ganti kelas banyak murid sekaligus di awal tahun ajaran'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun Sub Admin (perlu PIN)'],['kelas','🚚','Kelola Kelas',()=>''],['saprofil','🪪','Profil',()=>''],['pguru','🧭','Pembagian Guru',()=>''],['sapw','🔐','Username dan Password',()=>''],['sabak','🗄️','Cadangkan Akun',()=>''],['pubexam','🌐','Ujian Umum',()=>'Tambah dan kelola ujian umum'],['onexam','🌐','Ujian Online',()=>'Tambah dan kelola ujian online'],['mapel','📖','Mata Pelajaran',()=>'Tambah dan kelola daftar mata pelajaran'],['adminpw','🔐','Username dan Password',()=>'Kelola username dan password admin'],['pin','🔑','PIN',()=>'Kelola PIN masuk menu pengaturan admin'],['recmail','📧','Email Pemulihan',()=>'Isi email untuk memulihkan password Admin'],['storage','🗄','Penyimpanan Server',()=>'Lihat pemakaian server dan buang data yang sudah dihapus'],['allbackup','💾','Cadangkan Semua Akun',()=>'Unduh dan pulihkan semua']];
 function parentPage(){
   if(TOOL)return toolPage();
+  if(SESS.role==='admin'&&parentOpen)return adminPage();
   if(SESS.role!=='owner')return gatePage('Pengaturan',SESS.role==='admin'?'Pengaturan dipakai oleh akun Orang Tua atau Guru. Admin memakai menu Pengaturan.':'Pengaturan hanya untuk Orang Tua atau Guru. Masuk dulu dengan akun yang dibuatkan Admin.',SESS.role==='admin');
   const OW=curOwner();
   if(!parentOpen)return pinGate('Pengaturan',parentPage);
@@ -1796,20 +1797,25 @@ async function loginAs(token,p){
   flushSub();loadInbox();startInboxTimer();goto('home');toast(SESS.role==='admin'?(isSub()?'Masuk sebagai Sub Admin.':'Masuk sebagai Admin.'):'Halo, '+(p.nick||p.full)+'!');
 }
 let TAKE=null;
+const takeBar=()=>{
+  $('#takebar')?.remove();if(!TAKE)return;
+  const back=TAKE.admP?.role==='subadmin'?'Sub Admin':'Admin';
+  document.body.append(el('div',{id:'takebar'},el('span',{},'Mode ambil alih: '+TAKE.name+' ('+TAKE.title+')'),btn('Kembali ke '+back,()=>endTake(),{id:'take-back'})));
+};
 async function endTake(silent){
-  if(!TAKE)return;const t=TOKEN,{admTok,admP}=TAKE;TAKE=null;$('#takebar')?.remove();
+  if(!TAKE)return;const t=TOKEN,{admTok,admP,up}=TAKE;TAKE=up||null;
   api('cat_logout',{p_token:t}).catch(()=>{});
-  setSess(admTok,admP);parentOpen=true;parentTab=null;editId=null;
+  setSess(admTok,admP);parentOpen=true;parentTab=null;editId=null;shownKey='';
+  takeBar();
   try{await enterSpace()}catch(e){toast(errText(e))}
-  goto('admin');if(!silent)toast('Kembali ke Admin.');
+  goto('admin');if(!silent)toast('Kembali ke '+(isSub()?'Sub Admin':'Admin')+'.');
 }
 async function doTake(token,p){
-  const prev={admTok:TOKEN,admP:SESS.p};
-  setSess(token,p);TAKE=prev;TAKE.name=p.nick;parentOpen=true;parentTab=null;editId=null;shownKey='';
+  const prev={admTok:TOKEN,admP:SESS.p,up:TAKE};
+  setSess(token,p);TAKE=prev;TAKE.name=p.nick;TAKE.title=p.title;parentOpen=true;parentTab=null;editId=null;shownKey='';
   try{await enterSpace()}catch(e){await endTake(true);return toast(errText(e))}
-  $('#takebar')?.remove();
-  document.body.append(el('div',{id:'takebar'},el('span',{},'Mode ambil alih: '+p.nick+' ('+p.title+')'),btn('Kembali ke Admin',()=>endTake(),{id:'take-back'})));
-  goto('ortu');toast('Kamu mengambil alih akun '+p.nick+'.');
+  takeBar();
+  goto(SESS.role==='admin'?'admin':'ortu');toast('Kamu mengambil alih akun '+p.nick+'.');
 }
 function takeDialog(o){
   const m=$('#modal'),inp=el('input',{type:'password',id:'ta-pin',inputmode:'numeric',maxlength:6,autocomplete:'off','data-noenter':'1'}),err=el('div');
