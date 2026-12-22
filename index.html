@@ -1771,7 +1771,8 @@ function guidePage(){
 
 /* ---------- akun: Admin, Orang Tua / Guru, dan Tamu (data di Supabase) ---------- */
 let SESS={role:'guest'};
-const ROLES=['Orang Tua','Guru','Dosen'];
+const ROLEK={sekolah:['Guru','Administrasi'],universitas:['Dosen','Administrasi'],keluarga:['Orang Tua','Wali Murid']};
+const roleOpts=cur=>{const l=[...(ROLEK[SESS.p?.gkind]||['Pengajar','Administrasi'])];if(cur&&!l.includes(cur))l.push(cur);return l.map(r=>[r,r])};
 const isSub=()=>SESS.p?.role==='subadmin';
 
 const curOwner=()=>SESS.role==='owner'?{user:SESS.p.user,full:SESS.p.full,nick:SESS.p.nick,role:SESS.p.title}:{user:'',full:'',nick:'',role:''};
@@ -2049,7 +2050,7 @@ function tabOwners(){
     draw()}).catch(e=>box.replaceChildren(msg('err',errText(e))));
   return [card('',isAdm()?null:btn('＋ Tambah akun',()=>{editId='new';sheet()},{class:'pri',id:'ow-add'}),isAdm()?el('p',{class:'mut'},'Akun guru, orang tua dan dosen dibuat oleh Sub Admin. Admin bisa mengubah, menonaktifkan, mengganti password, dan mengambil alih.'):null,el('p',{class:'mut'},lo()?'Akun baru masuk ke kelompokmu dan wewenang kelola muridnya mati dulu. Nyalakan per guru bila perlu. Password dan PIN tidak bisa dilihat, hanya bisa diganti.':'Hanya Admin yang bisa membuat akun, username, password (huruf atau angka), dan PIN (angka). Password dan PIN tidak bisa dilihat, hanya bisa diganti.')),
     card('Daftar '+(lo()?KT().G:'akun'),
-      lo()?null:select('ow-t','Tampilkan',[['','Semua (Guru, Orang Tua, Dosen)'],['Guru','Guru'],['Orang Tua','Orang Tua'],['Dosen','Dosen']],OWS.t,v=>{OWS.t=v;draw()}),
+      lo()?null:select('ow-t','Tampilkan',[['','Semua'],['Guru','Guru'],['Dosen','Dosen'],['Pengajar','Pengajar'],['Orang Tua','Orang Tua'],['Wali Murid','Wali Murid'],['Administrasi','Administrasi']],OWS.t,v=>{OWS.t=v;draw()}),
       sortSel('ow-sort',OWS.sort,['az','za','new','old'],v=>{OWS.sort=v;draw()}),
       searchBox('ow-q',OWS.q,'Nama atau username',v=>{OWS.q=v;draw()}),cnt,box)];
 }
@@ -2072,7 +2073,7 @@ function ownerForm(o){
   };
   return [card(o?'Ubah akun':'Akun baru',el('div',{class:'grid'},
       field('ow-full','Nama panjang',{value:v('full')}),field('ow-nick','Nama panggilan',{value:v('nick')}),
-      select('ow-role','Sebagai',ROLES.map(r=>[r,r]),o?o.title:ROLES[0]),
+      select('ow-role','Sebagai',roleOpts(o?.title),o?o.title:roleOpts()[0][0]),
       field('ow-user','Username',{value:v('user'),autocapitalize:'none'}),
       ...(o?[]:[field('ow-pass','Password (huruf atau angka)',{autocomplete:'new-password'}),field('ow-pin','PIN (4 sampai 6 angka)',{inputmode:'numeric',maxlength:6,autocomplete:'off'})])),
     o&&SESS.role!=='owner'&&credBox(o),
@@ -2161,7 +2162,7 @@ function tabProfile(){
     try{const r=await api('cat_update_profile',{p_token:TOKEN,p_full:full,p_nick:nick,p_title:title});if(!r.ok){idle_(b);return err.replaceChildren(msg('err',errText({message:r.error})))}}
     catch(e){idle_(b);return err.replaceChildren(msg('err',errText(e)))}
     Object.assign(SESS.p,{full,nick,title});closeSheet();toast('Profil disimpan.')};
-  return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',ROLES.map(r=>[r,r]),o.role)),
+  return [card('',el('div',{class:'grid'},field('pr-full','Nama Panjang',{value:o.full}),field('pr-nick','Nama Panggilan',{value:o.nick}),select('pr-role','Sebagai',roleOpts(o.role),o.role)),
     el('p',{class:'mut'},'Username akun: '+o.user+' (diatur Admin).'),err,el('p',{},btn('Simpan profil',go,{class:'pri',id:'pr-save'})))];
 }
 
