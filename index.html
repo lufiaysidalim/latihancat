@@ -1801,8 +1801,15 @@ const busy=(b,t)=>{b.disabled=true;b.dataset.l=b.textContent;b.textContent=t};
 const idle_=b=>{b.disabled=false;b.textContent=b.dataset.l};
 
 function setSess(token,p){ONX.loaded=false;ONRS.loaded=false;OWR.loaded=false;LV.code='';TOKEN=token;SESS={role:(p.role==='admin'||p.role==='subadmin')?'admin':p.role==='student'?'student':'owner',p};STU.loaded=false;STU.owner=null;STU.edit=null}
+/* layar tunggu: menutup halaman selama data akun dimuat, supaya menu tidak bisa disentuh dan tidak tiba-tiba berganti */
+function waitScreen(title,text){
+  const m=$('#modal');if(!m)return ()=>{};
+  m.replaceChildren(el('div',{class:'card',role:'status','aria-live':'polite',id:'lg-wait'},el('h2',{},title),el('p',{class:'mut'},text)));m.hidden=false;
+  return ()=>{if($('#lg-wait'))m.hidden=true};
+}
 async function bootAuth(){
   const s=store.get('cat.login',null);SESS={role:'guest'};
+  const clr=s?.token?waitScreen('Menyiapkan akun…','Data akunmu sedang dimuat.'):()=>{};
   if(s?.token){
     try{setSess(s.token,await api('cat_me',{p_token:s.token}))}
     catch(e){if(e.message==='sesi_habis')store.del('cat.login');else setTimeout(()=>toast('Tidak bisa terhubung ke server. Kamu masuk sebagai tamu.'),800)}
@@ -1810,13 +1817,16 @@ async function bootAuth(){
   loadInbox();startInboxTimer();
   api('cat_subjects_get').then(d=>{if(d&&typeof d==='object'){PSUBJ=d;store.set('cat.subj',d)}}).catch(()=>{});
   try{await loadSpace()}catch(e){SESS={role:'guest'};TOKEN=null;Object.assign(DB,DB0());setTimeout(()=>toast(errText(e)),800)}
+  clr();
 }
 async function enterSpace(){await loadSpace();upgradeWrong();await seedDemoExam()}
 async function loginAs(token,p){
+  /* layar "Menyiapkan akun" menutup halaman selama data dimuat, supaya menu tamu tidak bisa disentuh dan tidak tiba-tiba berganti */
+  const clear=waitScreen('Menyiapkan akun…',`Halo, ${p.nick||p.full||''}. Data akunmu sedang dimuat.`);
   setSess(token,p);store.set('cat.login',{token});parentOpen=false;
-  try{await enterSpace()}catch(e){await logout(true);return toast(errText(e))}
-  if(SESS.role==='admin'&&p.must_change){parentOpen=true;parentTab='adminpw';editId=null;shownKey='';goto('admin');toast('Ganti password Admin dulu.');return}
-  flushSub();loadInbox();startInboxTimer();goto('home');toast(SESS.role==='admin'?(isSub()?'Masuk sebagai Sub Admin.':'Masuk sebagai Admin.'):'Halo, '+(p.nick||p.full)+'!');
+  try{await enterSpace()}catch(e){await logout(true);clear();return toast(errText(e))}
+  if(SESS.role==='admin'&&p.must_change){parentOpen=true;parentTab='adminpw';editId=null;shownKey='';goto('admin');clear();toast('Ganti password Admin dulu.');return}
+  flushSub();loadInbox();startInboxTimer();goto('home');clear();toast(SESS.role==='admin'?(isSub()?'Masuk sebagai Sub Admin.':'Masuk sebagai Admin.'):'Halo, '+(p.nick||p.full)+'!');
 }
 let TAKE=null;
 const takeBar=()=>{
@@ -1825,19 +1835,20 @@ const takeBar=()=>{
   document.body.append(el('div',{id:'takebar'},el('span',{},'Mode ambil alih: '+TAKE.name+' ('+TAKE.title+')'),btn('Kembali ke '+back,()=>endTake(),{id:'take-back'})));
 };
 async function endTake(silent){
-  if(!TAKE)return;const t=TOKEN,{admTok,admP,up}=TAKE;TAKE=up||null;
+  if(!TAKE)return;const clr=waitScreen('Kembali ke akunmu…','Data akunmu sedang dimuat.');const t=TOKEN,{admTok,admP,up}=TAKE;TAKE=up||null;
   api('cat_logout',{p_token:t}).catch(()=>{});
   setSess(admTok,admP);parentOpen=true;parentTab=null;editId=null;shownKey='';
   takeBar();
   try{await enterSpace()}catch(e){toast(errText(e))}
-  goto('admin');if(!silent)toast('Kembali ke '+(isSub()?'Sub Admin':'Admin')+'.');
+  goto('admin');clr();if(!silent)toast('Kembali ke '+(isSub()?'Sub Admin':'Admin')+'.');
 }
 async function doTake(token,p){
+  const clr=waitScreen('Mengambil alih akun…','Data akun '+(p.nick||'')+' sedang dimuat.');
   const prev={admTok:TOKEN,admP:SESS.p,up:TAKE};
   setSess(token,p);TAKE=prev;TAKE.name=p.nick;TAKE.title=p.title;parentOpen=true;parentTab=null;editId=null;shownKey='';
-  try{await enterSpace()}catch(e){await endTake(true);return toast(errText(e))}
+  try{await enterSpace()}catch(e){clr();await endTake(true);return toast(errText(e))}
   takeBar();
-  goto(SESS.role==='admin'?'admin':'ortu');toast('Kamu mengambil alih akun '+p.nick+'.');
+  goto(SESS.role==='admin'?'admin':'ortu');clr();toast('Kamu mengambil alih akun '+p.nick+'.');
 }
 function takeDialog(o){
   const m=$('#modal'),inp=el('input',{type:'password',id:'ta-pin',inputmode:'numeric',maxlength:6,autocomplete:'off','data-noenter':'1'}),err=el('div');
@@ -1985,7 +1996,7 @@ function loginDialog(){
     busy(b,'Memeriksa…');err.replaceChildren();
     let r;try{r=await api('cat_login',{p_user:u,p_pass:p})}catch(e){idle_(b);return bad(errText(e))}
     if(!r.ok){idle_(b);bad(errText({message:r.error}));if(r.error==='login_gagal'&&isAdminName(u)&&failCount(1,u)>=3)recoveryDialog(true);return}
-    failCount(0);if(r.role==='admin')store.set('cat.adminuser',u.toLowerCase());done();await loginAs(r.token,r);
+    failCount(0);if(r.role==='admin')store.set('cat.adminuser',u.toLowerCase());await loginAs(r.token,r);
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},
     el('h2',{},'Masuk'),
