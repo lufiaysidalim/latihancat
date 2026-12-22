@@ -396,6 +396,8 @@ html[data-layout=portrait] .wrap .tiles.home button.pri{font-size:var(--t-title)
 .item.resrow>.row,.item.resrow>div[style*="flex-basis"]{grid-column:1/-1}
 .item.exam-item,.item.lvrow,.item.anitem{gap:.7rem}
 .fig,.ans img,button img[alt^="gambar"],.materi img{cursor:zoom-in}
+
+button.dim{opacity:.45}
 </style>
 </head>
 <body>
@@ -3356,7 +3358,7 @@ function tabStorage(){
   if(STO.err)return [card('Penyimpanan server',el('p',{class:'err'},STO.err),btn('Coba lagi',()=>{STO.err='';STO.d=null;redraw()},{id:'sto-retry'}))];
   const d=STO.d;if(!d)return [card('Penyimpanan server',el('p',{class:'mut'},'Memuat…'))];
   const pct=Math.min(100,Math.round(d.db/5242880));
-  const purge=(what,label,n)=>btn(`🧹 ${label}`,()=>ask('Buang permanen?',`${n} data akan dibuang dan tidak bisa dikembalikan.`,'Buang',async()=>{try{await api('cat_admin_purge',{p_token:TOKEN,p_what:what});toast('Selesai.');STO.d=null;PRES.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e,'Gagal. ')}}),{id:'sto-'+what,class:'red',disabled:!n});
+  const purge=(what,label,n)=>btn('🧹 Bersihkan',()=>ask('Bersihkan: '+label+'?',`${n} data akan dibuang dan tidak bisa dikembalikan.`,'Bersihkan',async()=>{try{await api('cat_admin_purge',{p_token:TOKEN,p_what:what});toast('Selesai.');STO.d=null;PRES.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e,'Gagal. ')}}),{id:'sto-'+what,class:'red',disabled:!n});
   const row=(t,sub,act)=>el('div',{class:'item'},el('div',{style:'flex:1'},el('b',{},t),el('div',{class:'mut'},sub)),act||'');
   return [
     card('Penyimpanan server',el('p',{},`Terpakai ${sz(d.db)} dari batas sekitar 500 MB (${pct}%).`),
@@ -3364,11 +3366,11 @@ function tabStorage(){
       el('p',{class:'mut'},'Hasil tamu dibatasi 1000 per kode ujian umum dan 1500 per ujian online. Data yang dihapus dibuang permanen otomatis setelah 30 hari.'),
       btn('⟳ Muat ulang',()=>{STO.d=null;redraw()},{id:'sto-reload'})),
     card('Bisa dibersihkan',
-      row('Hasil ujian umum (tamu & akun)',`${d.pub.n} data · ${d.pub.del} sudah dihapus · ${sz(d.pub.bytes)}`,purge('pub','Buang yang dihapus',d.pub.del)),
-      row('Hasil ujian online',`${d.on.n} peserta · ${d.on.del} sudah dihapus · ${sz(d.on.bytes)}`,purge('on','Buang yang dihapus',d.on.del)),
-      row('Hasil murid di akun guru/orang tua/dosen',`${d.data.rs_del} sudah dihapus (masih tersimpan)`,purge('results_s','Buang yang dihapus',d.data.rs_del)),
-      row('Salinan otomatis semua akun',sz(d.data.bk),purge('backup','Hapus semua salinan',d.data.bk?1:0)),
-      row('Catatan aktivitas admin',`${d.audit.n} catatan · ${sz(d.audit.bytes)}`,purge('audit','Buang >90 hari',d.audit.n))),
+      row('Hasil ujian umum (tamu & akun)',`${d.pub.n} data · ${d.pub.del} sudah dihapus · ${sz(d.pub.bytes)}`,purge('pub','hasil ujian umum yang sudah dihapus',d.pub.del)),
+      row('Hasil ujian online',`${d.on.n} peserta · ${d.on.del} sudah dihapus · ${sz(d.on.bytes)}`,purge('on','hasil ujian online yang sudah dihapus',d.on.del)),
+      row('Hasil murid di akun guru/orang tua/dosen',`${d.data.rs_del} sudah dihapus (masih tersimpan)`,purge('results_s','hasil murid yang sudah dihapus',d.data.rs_del)),
+      row('Salinan otomatis semua akun',sz(d.data.bk),purge('backup','semua salinan otomatis',d.data.bk?1:0)),
+      row('Catatan aktivitas admin',`${d.audit.n} catatan · ${sz(d.audit.bytes)}`,purge('audit','catatan aktivitas lebih dari 90 hari',d.audit.n))),
     card('Akun terbesar',...(d.top.length?d.top.map(t=>row(`${t.nick||t.full||'-'} · ${t.role==='student'?'murid':t.title||t.role}`,sz(t.bytes))):[el('p',{class:'mut'},'Belum ada data.')]),
       el('p',{class:'mut'},'Atur isi akun lewat menu Ambil Alih Akun atau minta pemiliknya menghapus soal/hasil yang tidak dipakai.'))]
 }
@@ -3660,13 +3662,15 @@ function tabSaStore(){
   if(!SS.d){if(!SS.loading&&!SS.err)loadSS();return [card('',el('p',{class:'mut'},SS.err||'Memuat…'),SS.err?btn('Coba lagi',()=>{SS.err='';redraw()},{class:'pri'}):null)]}
   const d=SS.d;
   const row=(what,title,info,n,label,confirm)=>el('div',{class:'item ss-row'},el('div',{style:'flex:1'},el('b',{},title),el('div',{class:'mut'},info),el('div',{class:'mut'},label)),
-    btn('🧹 Bersihkan',()=>{if(!n)return toast('Tidak ada yang perlu dibersihkan.');ask('Bersihkan: '+title+'?',confirm,'Bersihkan',async()=>{try{const r=await api('cat_sa_purge',{p_token:TOKEN,p_what:what,p_group:null});toast(`${r} data dibersihkan.`);SS.d=null;redraw()}catch(e){apiFail(e)}})},{class:'ss-go ss-'+what,id:'ss-'+what}));
+    btn('🧹 Bersihkan',()=>{if(!n)return toast('Tidak ada yang perlu dibersihkan.');ask('Bersihkan: '+title+'?',confirm,'Bersihkan',async()=>{try{const r=await api('cat_sa_purge',{p_token:TOKEN,p_what:what,p_group:null});toast(`${r} data dibersihkan.`);SS.d=null;redraw()}catch(e){apiFail(e)}})},{class:'red ss-go ss-'+what+(n?'':' dim'),id:'ss-'+what}));
   return [card('Data kelompok',el('p',{class:'mut'},`Total data kelompokmu: ${fsz(d.data)}. Yang dibersihkan hanya data yang sudah tidak terpakai. Nilai, hasil ujian aktif, dan catatan belajar mandiri tidak ikut terhapus.`)),
     card('Bisa dibersihkan',
       row('results_s','Hasil murid yang sudah dihapus guru','Sudah disembunyikan guru, masih memakan tempat.',d.rs_del,`${d.rs_del} hasil`,'Hasil yang sudah dihapus guru dibuang permanen.'),
+      row('pub','Hasil ujian umum yang sudah dihapus','Sudah dihapus dari daftar, masih memakan tempat.',d.pub_del,`${d.pub_del} hasil`,'Hasil ujian umum yang sudah dihapus dibuang permanen.'),
       row('on','Hasil ujian online yang sudah dihapus','Sudah dihapus guru pemilik ujian online.',d.on_del,`${d.on_del} hasil`,'Dibuang permanen.'),
       row('backup','Cadangan otomatis akun guru','Salinan cadangan otomatis (maksimal 2 per akun).',d.bk,fsz(d.bk),'Cadangan otomatis akun guru dibuang. Cadangan yang sudah diunduh tidak terpengaruh.'),
       row('audit','Catatan aktivitas lebih dari 90 hari','Catatan siapa melakukan apa di kelompokmu.',d.audit,`${d.audit} catatan`,'Catatan aktivitas yang lebih dari 90 hari dibuang.'),
+      row('ses','Sesi masuk yang sudah kedaluwarsa','Catatan login lama yang sudah tidak berlaku.',d.ses,`${d.ses} sesi`,'Catatan sesi masuk yang sudah kedaluwarsa dibuang. Tidak ada yang keluar dari akunnya.'),
       row('notice','Pengumuman lebih dari 180 hari','Pengumuman lama dari akun di kelompokmu.',d.notice,`${d.notice} pengumuman`,'Pengumuman lama dibuang, juga dari kotak masuk penerima.'))];
 }
 
