@@ -697,12 +697,12 @@ function ask(title,body,yes,fn,cancel='Batal'){
 }
 
 /* ---------- menu ---------- */
-const MENU=[['home','🏠 Beranda'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Mulai Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['evaluasi','🧰 Evaluasi dan Penataan'],['mandiri','📊 Lap. Belajar Mandiri'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['peringkat','🏆 Peringkat Nilai'],['lapakun','📊 Laporan Hasil Akun Terdaftar'],['lapluar','📋 Laporan Hasil Di Luar Akun'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['profil','🪪 Profil Saya'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
-const MENU_OK=id=>{const r=SESS.role;if(isSub()&&['ujian','online'].includes(id))return false;if(r==='admin'&&['materi','belajar','ulangan','bank','riwayat','salah'].includes(id))return false;if(r==='owner'&&(id==='bank'||id==='salah'))return false;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil')return r==='student';if(id==='mandiri')return r==='owner'||r==='student';if(id==='lapmurid'||id==='evaluasi')return r==='owner';if(id==='lapujian'||id==='peringkat')return r==='owner';if(id==='lapakun'||id==='lapluar')return r==='admin'&&!isSub();if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||(r==='admin'&&!isSub());return true};
+const MENU=[['home','🏠 Beranda'],['profil','🪪 Profil Saya'],['materi','📘 Mulai Belajar'],['belajar','📖 Mulai Latihan'],['ulangan','📝 Mulai Ulangan'],['ujian','🎓 Mulai Ujian'],['online','🌐 Mulai Ujian Online'],['bank','📚 Soal Tersimpan'],['riwayat','📈 Riwayat & Perkembangan'],['salah','❌ Latihan Soal Salah'],['evaluasi','🧰 Evaluasi dan Penataan'],['mandiri','📊 Lap. Belajar Mandiri'],['lapmurid','👥 Laporan Murid'],['lapujian','📋 Laporan Ulangan & Ujian'],['peringkat','🏆 Peringkat Nilai'],['lapakun','📊 Laporan Hasil Akun Terdaftar'],['lapluar','📋 Laporan Hasil Di Luar Akun'],['pantau','📡 Pantauan Ujian Online'],['pengumuman','📣 Pengumuman'],['ai','💻 Buat Soal dengan AI'],['panduan','❓ Panduan & Template'],['cadangan','💾 Cadangkan Data'],['ortu','⚙️ Pengaturan'],['admin','⚙️ Pengaturan']];
+const MENU_OK=id=>{const r=SESS.role;if(isSub()&&['ujian','online'].includes(id))return false;if(r==='admin'&&['materi','belajar','ulangan','bank','riwayat','salah'].includes(id))return false;if(r==='owner'&&(id==='bank'||id==='salah'))return false;if(id==='admin')return r==='admin';if(id==='ortu')return r==='owner';if(id==='profil'||id==='cadangan')return r==='student';if(id==='mandiri')return r==='owner'||r==='student';if(id==='lapmurid'||id==='evaluasi')return r==='owner';if(id==='lapujian'||id==='peringkat')return r==='owner';if(id==='lapakun'||id==='lapluar')return r==='admin'&&!isSub();if(id==='pengumuman')return r==='owner'||r==='admin';if(id==='pantau')return (r==='owner'&&SESS.p?.can_online)||(r==='admin'&&!isSub());return true};
 function goto(id){
   $('#drawer').hidden=true;$('#modal').hidden=true;$('#sheet').hidden=true;clearInterval(tick);S=null;P=null;L=null;
   TOOL=null;if(id!=='ortu'&&id!=='admin'){parentOpen=false;parentTab=null;editId=null}
-  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),online:onlinePage,bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,ortu:parentPage,admin:adminPage,profil:profilePage,lapmurid:()=>toolGo('lapmurid'),lapujian:()=>toolGo('lapujian'),peringkat:()=>toolGo('peringkat'),lapakun:()=>toolGo('lapakun'),lapluar:()=>toolGo('lapluar'),pengumuman:()=>toolGo('pengumuman'),evaluasi:()=>toolGo('evaluasi'),mandiri:()=>toolGo('mandiri'),pantau:()=>toolGo('pantau')})[id]();
+  ({home,materi:()=>start('materi'),belajar:()=>start('belajar'),ulangan:()=>start('ulangan'),ujian:()=>start('ujian'),online:onlinePage,bank:bankPage,riwayat:historyPage,salah:wrongPage,ai:aiPage,panduan:guidePage,cadangan:studentBackupPage,ortu:parentPage,admin:adminPage,profil:profilePage,lapmurid:()=>toolGo('lapmurid'),lapujian:()=>toolGo('lapujian'),peringkat:()=>toolGo('peringkat'),lapakun:()=>toolGo('lapakun'),lapluar:()=>toolGo('lapluar'),pengumuman:()=>toolGo('pengumuman'),evaluasi:()=>toolGo('evaluasi'),mandiri:()=>toolGo('mandiri'),pantau:()=>toolGo('pantau')})[id]();
   scrollTo(0,0);
 }
 function openMenu(){
@@ -2132,7 +2132,7 @@ async function buildAll(){
   return {app:'cat-latihan',v:2,kind:'all',date:now(),owners};
 }
 async function admAllAuto(force){
-  if(!force){const l=await api('cat_adm_bk_list',{p_token:TOKEN,p_kind:'all'});const t=l[0]?.t?new Date(l[0].t).getTime():0;if(Date.now()-t<7*864e5)return false}
+  if(!force){const l=await api('cat_adm_bk_list',{p_token:TOKEN,p_kind:'all'});const t=l[0]?.t?new Date(l[0].t).getTime():0;if(t>=wkStart())return false}
   const d=await buildAll();const r=await api('cat_adm_bk_all_put',{p_token:TOKEN,p_data:d,p_force:!!force});return !!r.saved;
 }
 function tabAllBackup(){
@@ -2155,7 +2155,7 @@ function tabAllBackup(){
     ...(AAB.list.length?AAB.list.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} akun · ${b.kb} KB`)),
       btn('Pulihkan',async()=>{try{const d=await api('cat_adm_bk_get',{p_token:TOKEN,p_kind:'all',p_slot:b.slot});doRestore(d,'salinan '+F(b.t))}catch(e){err.replaceChildren(msg('err',errText(e)))}},{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
     btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await admAllAuto(true);toast('Salinan dibuat.');AAB.list=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{id:'ab-now',style:'margin-top:1rem'}));
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan data semua akun disimpan otomatis (2 salinan terakhir).'),auto),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan data semua akun disimpan otomatis (2 salinan terakhir).'),auto),
     card('Cadangkan manual (unduh)',el('p',{class:'mut'},'Satu file berisi data semua akun Orang Tua dan Guru (tanpa password dan PIN). Simpan sebagai cadangan pribadi.'),
       btn('⬇ Unduh cadangan semua akun',async()=>{
         try{const d=await buildAll();await save('Cadangan_CAT_Semua_Akun.json',JSON.stringify(d))}catch(e){apiFail(e)}},{class:'pri',id:'all-backup'})),
@@ -2826,6 +2826,8 @@ function tabLapUjian(){
 }
 
 /* ===== cadangan otomatis mingguan ke akun sendiri (2 salinan terakhir) ===== */
+/* cadangan otomatis serentak: awal minggu = Minggu 00.00 WIB */
+const wkStart=()=>{const d=new Date(Date.now()+7*36e5),s=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-d.getUTCDay()*864e5;return s-7*36e5};
 const BK_KEYS=()=>SESS.role==='student'?['bank','history','wrong','activity']:['bank','exams','history','wrong','accounts','config','results','paket'];
 const BK_FILT=k=>k==='history'||k==='results'||k==='activity';
 async function autoBackup(force){
@@ -2833,7 +2835,7 @@ async function autoBackup(force){
   if(isSub()){try{const r=await api('cat_sa_auto',{p_token:TOKEN,p_force:!!force});return !!r.saved}catch(e){return false}}
   if(!canSave||!(SESS.role==='owner'||isStu()))return false;
   try{
-    if(!force){const l=await api('cat_backup_list',{p_token:TOKEN});const t=l[0]?.t?new Date(l[0].t).getTime():0;if(Date.now()-t<7*864e5)return false}
+    if(!force){const l=await api('cat_backup_list',{p_token:TOKEN});const t=l[0]?.t?new Date(l[0].t).getTime():0;if(t>=wkStart())return false}
     const data={};for(const k of BK_KEYS())data[k]=BK_FILT(k)?DB[k].filter(x=>!x.ext):DB[k];
     const txt=JSON.stringify({t:new Date().toISOString(),role:SESS.role,data}).replace(/\\u0000/g,'');
     if(txt.length>5.5e6){if(force)toast('Data terlalu besar untuk disalin otomatis. Pakai Unduh cadangan.');return false}
@@ -2843,11 +2845,24 @@ async function autoBackup(force){
 function autoBackupCard(refresh){
   const box=el('div',{id:'ab-box'},el('p',{class:'mut'},'Memuat…')),F=t=>tgl(t)+' '+jam(t).slice(0,5);
   api('cat_backup_list',{p_token:TOKEN}).then(l=>{
-    box.replaceChildren(el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan datamu disimpan otomatis di akun ini (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),
+    box.replaceChildren(el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan datamu disimpan otomatis di akun ini (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),
       ...(l.length?l.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},b.kb+' KB')),btn('Pulihkan',()=>restoreAuto(b),{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
       btn('Buat salinan sekarang',async()=>{const ok=await autoBackup(true);toast(ok?'Salinan dibuat.':'Gagal membuat salinan.');refresh()},{id:'ab-now',style:'margin-top:1.1rem'}))
   }).catch(()=>box.replaceChildren(el('p',{class:'mut'},'Gagal memuat daftar salinan.')));
   return card('Cadangan otomatis (mingguan)',box);
+}
+/* menu murid: Cadangkan Data (otomatis mingguan, unduh, pulihkan dari berkas) */
+function studentBackupPage(){
+  const err=el('div');
+  const restore=async file=>{if(!file)return;let d;try{d=JSON.parse(await file.text())}catch{}
+    if(d?.app!=='cat-latihan'||d.kind!=='siswa'||!d.data)return err.replaceChildren(msg('err','Berkas bukan cadangan data murid dari aplikasi ini.'));
+    ask('Pulihkan data?',`Data akunmu diganti dengan cadangan tanggal ${d.date}. Username dan password tidak berubah.`,'Pulihkan',async()=>{
+      try{for(const k of BK_KEYS()){if(d.data[k]===undefined)continue;DB[k]=BK_FILT(k)?[...d.data[k],...DB[k].filter(x=>x.ext)]:d.data[k];await put(k)}
+        toast('Data dipulihkan.');goto('home')}catch(e){apiFail(e,'Gagal memulihkan. ')}})};
+  page('Cadangan Data',autoBackupCard(()=>goto('cadangan')),
+    card('Cadangkan data',el('p',{class:'mut'},'Berisi soal tersimpan, riwayat, latihan soal salah, dan catatan belajarmu. Simpan di tempat yang aman.'),
+      btn('⬇ Unduh cadangan',async()=>{try{const data={};for(const k of BK_KEYS())data[k]=DB[k];await save('Cadangan_CAT_'+(SESS.p?.user||'murid')+'.json',JSON.stringify({app:'cat-latihan',v:2,kind:'siswa',date:now(),data}))}catch(e){apiFail(e)}},{class:'pri',id:'backup'})),
+    card('Pulihkan data',el('input',{type:'file',id:'restore',accept:'.json','aria-label':'File cadangan',onchange:e=>{restore(e.target.files[0]);e.target.value=''}}),err));
 }
 function restoreAuto(b){
   ask('Pulihkan dari salinan otomatis?',`Data akunmu diganti dengan salinan ${tgl(b.t)} ${jam(b.t).slice(0,5)}. Perubahan setelah tanggal itu hilang. Username, password, dan PIN tidak berubah.`,'Pulihkan',async()=>{
@@ -3075,7 +3090,7 @@ function profilePage(){
     catch(e){perr.replaceChildren(msg('err',errText(e)))}
   };
   page('Profil Saya',
-    card('Data diri',el('p',{class:'mut'},`Username: ${p.user} (tidak bisa diubah). ${p.owner_title||'Guru'}: ${p.owner_nick||''}. Nama dan nomor di bawah ikut tertulis di hasil ujianmu, jadi isi dengan benar.`),
+    card('Data diri',el('p',{class:'mut'},`Username: ${p.user} (tidak bisa diubah).${p.sub_name?` Kamu berada di ${KT().P.toLowerCase()} ${p.sub_name}.`:''} Nama dan nomor di bawah ikut tertulis di hasil ujianmu, jadi isi dengan benar.`),
       el('div',{class:'grid'},field('pf-full','Nama lengkap',{value:p.full||''}),field('pf-nick','Nama panggilan',{value:p.nick||''}),field('pf-no','No. absen / NIS / NIM',{value:p.sno||''}),field('pf-school','Sekolah / Universitas / Institusi',{value:p.school||''}),
         select('pf-jenjang','Jenjang',[['','—'],...['SD/MI','SMP/MTs','SMA/SMK/MA','D3','S1','S2','S3','Umum'].map(j=>[j,j])],x.jenjang||''),
         select('pf-gender','Jenis kelamin',[['','—'],['L','Laki-laki'],['P','Perempuan']],x.gender||''),
@@ -3084,7 +3099,6 @@ function profilePage(){
         field('pf-target','Target nilai (opsional)',{value:x.target||'',inputmode:'numeric'})),
       err,el('p',{},btn('Simpan profil',saveP,{class:'pri',id:'pf-save'}))),
     card('Ganti password',el('div',{class:'grid'},field('pw-old','Password lama',{type:'password',autocomplete:'current-password'}),field('pw-new','Password baru (huruf atau angka, 4 sampai 20)',{type:'password',autocomplete:'new-password'}),field('pw-new2','Ulangi password baru',{type:'password',autocomplete:'new-password'})),perr,el('p',{},btn('Ganti password',savePw,{id:'pw-save'}))),
-    autoBackupCard(()=>goto('profil')),
     card('Ringkasan belajarmu',el('p',{class:'mut'},`${DB.history.length} ulangan dan ujian tersimpan · ${(DB.activity||[]).length} catatan belajar dan latihan. Lihat selengkapnya di menu Riwayat & Perkembangan.`)));
 }
 
@@ -3725,7 +3739,7 @@ function tabAdmBackup(){
         ...(bl.length?bl.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} guru · ${b.n2} murid · ${b.kb} KB`)),btn('Pulihkan',()=>fromAuto(g,b),{class:'ab-restore'}))):[el('p',{class:'mut'},AB.auto?'Belum ada salinan otomatis.':'Memuat…')]),
         btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await api('cat_adm_bk_groups',{p_token:TOKEN,p_force:true,p_group:g.id});toast('Salinan dibuat.');AB.auto=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{class:'ab-now'}))),
       el('div',{class:'row'},btn('⬇ Cadangkan',e=>down(g,e.currentTarget),{class:'pri ab-down'}),btn('⬆ Pulihkan',()=>fi.click(),{class:'ab-up'}),fi))});
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan tiap kelompok disimpan otomatis (2 salinan terakhir). Buka salinan otomatis di tiap kelompok untuk memulihkan.')),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan tiap kelompok disimpan otomatis (2 salinan terakhir). Buka salinan otomatis di tiap kelompok untuk memulihkan.')),
     card('Cadangkan Kelompok',el('p',{class:'mut'},'Berisi akun guru, akun murid beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.'),sortSel('ab-sort',AB.sort,['az','za','new','old'],v=>{AB.sort=v;redraw()}),err,...(rows.length?rows:[el('p',{class:'mut'},'Belum ada kelompok.')]))];
 }
 const SBK={list:null,loading:false,err:''};
@@ -3749,7 +3763,7 @@ function tabSaBackupSub(kelasMode){
     ...(SBK.list.length?SBK.list.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n_guru} ${G.toLowerCase()} · ${b.n_murid} ${M.toLowerCase()} · ${b.kb} KB`)),
       btn('Pulihkan',async()=>{try{const d=await api('cat_sa_auto_get',{p_token:TOKEN,p_slot:b.slot});doRestore(d,'salinan '+F(b.t))}catch(e){err.replaceChildren(msg('err',errText(e)))}},{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
     btn('Buat salinan sekarang',async()=>{const ok=await autoBackup(true);toast(ok?'Salinan dibuat.':'Gagal membuat salinan.');SBK.list=null;redraw()},{id:'ab-now',style:'margin-top:1rem'}));
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap 7 hari, saat kamu membuka aplikasi, salinan data kelompokmu disimpan otomatis (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),auto),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan data kelompokmu disimpan otomatis (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),auto),
     card(kelasMode?'Cadangkan '+P.toLowerCase()+' (unduh)':'Cadangkan manual (unduh)',el('p',{class:'mut'},`Berisi akun ${G.toLowerCase()}, akun ${M.toLowerCase()} beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.`),
       kelasMode?sortSel('sb-sort',GP.sort,['pos','az','za'],v=>{GP.sort=v;redraw()}):null,
       kelasMode?select('sb-kelas',P,[['','Semua '+P.toLowerCase()],...kl.map(k=>[k,k])],SB.k||'',v=>{SB.k=v}):null,
