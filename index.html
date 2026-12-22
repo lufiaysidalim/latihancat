@@ -4195,7 +4195,7 @@ function tabOnResults(mode){
       return [r.st==='dq'&&btn('Pulihkan +5 mnt',()=>ctl('restore',5,'Peserta dipulihkan.'),{class:'rs-fix'}),
         (r.st==='running')&&btn('+5 menit',()=>ctl('extend',5,'Waktu ditambah 5 menit.'),{class:'rs-ext'}),
         btn('Reset',()=>ask('Reset peserta?',`${r.name} bisa mengerjakan ulang dari awal. Jawaban dan nilai sebelumnya dihapus permanen.`,'Reset',()=>ctl('reset',0,'Peserta direset.')),{class:'red rs-reset'})].filter(Boolean)}};
-  return [card('Peserta ujian online',el('p',{class:'mut'},mode==='acct'?'Peserta ujian online buatan Admin yang masuk dengan akun. Hapus':mode==='guest'?'Peserta ujian online buatan Admin yang mengerjakan tanpa masuk akun. Hapus':'Semua peserta ujian online yang kamu buat. Hapus bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,mode==='acct'?RVOA:mode==='guest'?RVOG:RVO))];
+  return [card('Peserta ujian online',el('p',{class:'mut'},mode==='acct'?'Peserta ujian online buatan Admin yang masuk dengan akun. Hapus bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian online buatan Admin yang mengerjakan tanpa masuk akun. Hapus bersifat sementara: data bisa dikembalikan.':'Semua peserta ujian online yang kamu buat. Hapus bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,mode==='acct'?RVOA:mode==='guest'?RVOG:RVO))];
 }
 
 /* ===== pantauan langsung (pembuat ujian & admin) ===== */
