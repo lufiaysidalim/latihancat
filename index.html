@@ -593,7 +593,7 @@ async function api(fn,args={}){
   if(!r.ok)throw new Error(j?.message||'http'+r.status);
   return j;
 }
-const ERR={bukan_pemilik_soal:'Hasil ini dari soal milik guru lain, jadi kamu hanya bisa melihatnya. Minta guru pemilik soal untuk menghapusnya.',mandiri_dilindungi:'Hasil pembelajaran mandiri hanya bisa dihapus oleh Sub Admin atau Admin.',masih_punya_murid:'Akun ini masih punya murid. Pindahkan muridnya lewat Pindah Murid atau hapus dulu muridnya.',akun_nonaktif:'Akun ini dinonaktifkan. Hubungi Admin atau Sub Admin.',subadmin_sudah_ada:'Kelompok itu sudah punya Sub Admin.',ada_subadmin:'Kelompok ini masih punya Sub Admin. Hapus akun Sub Admin-nya dulu.',beda_kelompok:'Guru itu tidak satu kelompok denganmu.',nama_dipakai:'Nama kelompok itu sudah dipakai.',kelompok_tidak_ada:'Kelompok tidak ditemukan.',tidak_boleh_kelola:'Akunmu belum diberi wewenang mengelola akun murid. Hubungi Admin.',alasan_wajib:'Isi alasannya dulu.',batas_murid:'Batas akun murid sudah tercapai. Minta Admin menaikkan batasnya.',terlalu_besar:'Data terlalu besar untuk disimpan. Hapus soal atau riwayat yang tidak dipakai.',kuota_penuh:'Kuota penyimpanan ujian ini penuh. Hubungi pembuat ujian.',penuh_guru:'Penyimpanan hasil di akun guru penuh. Hubungi gurumu.',offline:'Tidak bisa terhubung. Periksa internet. Kalau internet normal, coba lagi beberapa saat lagi atau hubungi Admin.',sesi_habis:'Sesi sudah habis. Masuk lagi.',terlalu_banyak:'Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.',login_gagal:'Username atau password salah.',tidak_boleh:'Akun ini tidak diizinkan.',khusus_murid:'Ujian ini khusus murid yang punya akun. Masuk dulu lewat tombol Masuk.',bukan_murid_ujian:'Akunmu tidak terdaftar untuk ujian ini.',bukan_kelas:'Ujian ini khusus untuk kelas lain.',soal_tidak_ada:'Kode soal itu tidak ada di akunmu.',kunci_salah:'Data itu tidak bisa diubah dari akun ini.',akun_tidak_ada:'Akun tidak ditemukan.',username_dipakai:'Username itu sudah dipakai.',format:'Isian belum sesuai aturan.',format_password:'Password 4 sampai 20 karakter, hanya huruf dan angka.',format_pin:'PIN harus 4 sampai 6 angka.',wajib_password_pin:'Password dan PIN wajib diisi untuk akun baru.',lama_salah:'Password atau PIN lama salah.',wajib_ganti:'Password awal wajib diganti dulu.'};
+const ERR={bukan_pemilik_soal:'Hasil ini dari soal milik guru lain, jadi kamu hanya bisa melihatnya. Minta guru pemilik soal untuk menghapusnya.',mandiri_dilindungi:'Hasil pembelajaran mandiri hanya bisa dihapus oleh Sub Admin atau Admin.',masih_punya_murid:'Akun ini masih punya murid. Pindahkan atau hapus dulu muridnya.',akun_nonaktif:'Akun ini dinonaktifkan. Hubungi Admin atau Sub Admin.',subadmin_sudah_ada:'Kelompok itu sudah punya Sub Admin.',ada_subadmin:'Kelompok ini masih punya Sub Admin. Hapus akun Sub Admin-nya dulu.',beda_kelompok:'Guru itu tidak satu kelompok denganmu.',nama_dipakai:'Nama kelompok itu sudah dipakai.',kelompok_tidak_ada:'Kelompok tidak ditemukan.',tidak_boleh_kelola:'Akunmu belum diberi wewenang mengelola akun murid. Hubungi Admin.',alasan_wajib:'Isi alasannya dulu.',batas_murid:'Batas akun murid sudah tercapai. Minta Admin menaikkan batasnya.',terlalu_besar:'Data terlalu besar untuk disimpan. Hapus soal atau riwayat yang tidak dipakai.',kuota_penuh:'Kuota penyimpanan ujian ini penuh. Hubungi pembuat ujian.',penuh_guru:'Penyimpanan hasil di akun guru penuh. Hubungi gurumu.',offline:'Tidak bisa terhubung. Periksa internet, lalu coba lagi. Kalau masih gagal, hubungi Admin.',sesi_habis:'Sesi sudah habis. Masuk lagi.',terlalu_banyak:'Terlalu banyak percobaan. Tunggu 10 menit lalu coba lagi.',login_gagal:'Username atau password salah.',tidak_boleh:'Akun ini tidak diizinkan.',khusus_murid:'Ujian ini khusus murid yang punya akun. Masuk dulu lewat tombol Masuk.',bukan_murid_ujian:'Akunmu tidak terdaftar untuk ujian ini.',bukan_kelas:'Ujian ini khusus untuk kelas lain.',soal_tidak_ada:'Kode soal itu tidak ada di akunmu.',kunci_salah:'Data itu tidak bisa diubah dari akun ini.',akun_tidak_ada:'Akun tidak ditemukan.',username_dipakai:'Username itu sudah dipakai.',format:'Isian belum sesuai aturan.',format_password:'Password 4 sampai 20 karakter, hanya huruf dan angka.',format_pin:'PIN harus 4 sampai 6 angka.',wajib_password_pin:'Password dan PIN wajib diisi untuk akun baru.',lama_salah:'Password atau PIN lama salah.',wajib_ganti:'Password awal wajib diganti dulu.'};
 const errText=e=>ERR[e?.message]||'Terjadi kesalahan: '+(e?.message||e);
 function apiFail(e,prefix=''){
   if(e?.message==='sesi_habis'&&SESS.role!=='guest'){store.del('cat.login');TOKEN=null;SESS={role:'guest'};Object.assign(DB,DB0());canSave=false;toast('Sesi sudah habis. Silakan masuk lagi.');goto('home');return}
@@ -898,7 +898,7 @@ function bankPage(){
     ...[b.lessons?.length&&btn('📘 Belajar',()=>start('materi',b),{class:'pri'}),b.sections.length&&btn('📖 Latihan',()=>start('belajar',b),{class:'green'}),b.sections.length&&btn('📝 Ulangan',()=>start('ulangan',b),{class:'gold'}),
       btn('✏️ Kelola',()=>{bankEdit=b.id;bankPage()},{class:'open'}),
       btn('🗑 Hapus',()=>ask('Hapus soal ini?',`${b.fileName||'Soal'} dihapus dari akunmu. Riwayat nilai yang sudah ada tidak ikut terhapus.`,'Hapus',()=>{DB.bank=DB.bank.filter(x=>x.id!==b.id);put('bank');toast('Soal dihapus.');bankPage()}),{class:'red'})].filter(Boolean))))),
-    el('p',{class:'mut'},'Kelola untuk melihat dan memperbaiki soal. Hapus bila salah unggah. Soal yang dibuat guru atau lewat kode ada di menu Mulai Belajar, Latihan, dan Ulangan.'));
+    el('p',{class:'mut'},'Kelola untuk melihat dan memperbaiki soal. Hapus kalau salah unggah. Soal dari guru atau kode ada di menu Belajar, Latihan, dan Ulangan.'));
 }
 
 /* ---------- pengaturan ulangan ---------- */
@@ -1442,7 +1442,7 @@ const SUBT={saprofil:()=>['🪪','Profil','Jenis, nama kelompok, dan jumlah akun
   pgrup:()=>['🚚','Pindah '+KT().P,'Pindahkan isi satu '+KT().P.toLowerCase()+' ke '+KT().P.toLowerCase()+' lain'],grup:()=>['🧩','Pembagian '+KT().P,'Atur '+KT().P.toLowerCase()+' di dalam '+KT().K.toLowerCase()],pguru:()=>['🧭','Pembagian '+KT().G,'Tempatkan '+KT().G.toLowerCase()+' di '+KT().P.toLowerCase()+' dan atur wewenangnya'],salap:()=>['📊','Laporan '+KT().P,'Lihat hasil '+KT().M.toLowerCase()+' per '+KT().P.toLowerCase()+' (hanya baca)'],sacad:()=>['💾','Cadangkan '+KT().P,'Cadangkan, unduh, dan pulihkan data '+KT().P.toLowerCase()],sastore:()=>['🧹','Bersihkan Data','Bersihkan data yang sudah tidak diperlukan'],
   sapw:()=>['🔐','Username dan Password','Ganti password masuk akunmu'],pin:()=>['🔑','PIN','Ganti PIN menu Pengaturan'],sabak:()=>['🗄️','Cadangkan Akun '+KT().K,'Cadangkan, unduh, dan pulihkan semua akun '+KT().K.toLowerCase()]};
 const admItem=k=>{const x=ADMIN.find(y=>y[0]===k);if(!x)return null;if(isSub()&&SUBT[k]){const [ic,t,i]=SUBT[k]();return [k,ic,t,()=>i]}return x};
-const ADMIN=[['subadmin','🏛️','Akun Sub Admin',()=>'Buat dan atur akun Sub Admin (pengelola tiap kelompok)'],['owners','👥','Akun Orang Tua, Guru dan Dosen',()=>'Buat dan atur akun'],['murid','🎒','Akun Anak, Murid dan Mahasiswa',()=>'Lihat dan kelola akun anak, murid dan mahasiswa setiap akun orang tua, guru dan dosen'],['salap','📊','Laporan Kelompok',()=>'Lihat hasil murid per guru (hanya baca)'],['sacad','💾','Cadangkan Kelompok',()=>'Cadangkan dan pulihkan kelompok'],['sastore','🧹','Bersihkan Data Kelompok',()=>'Bersihkan data yang sudah tidak diperlukan'],['pindah','🚚','Pindah Murid',()=>'Pindahkan murid ke guru lain dan atur guru murid'],['grup','🧩','Grup dan Kelas',()=>'Atur grup (kelas) di dalam kelompok'],['kelompok','🏫','Daftar Kelompok',()=>'Lihat, ubah, tangguhkan, atau hapus kelompok'],['naik','🎓','Naik Kelas',()=>'Ganti kelas banyak murid sekaligus di awal tahun ajaran'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun Sub Admin (perlu PIN)'],['kelas','🚚','Kelola Kelas',()=>''],['saprofil','🪪','Profil',()=>''],['pguru','🧭','Pembagian Guru',()=>''],['pgrup','🚚','Pindah Grup',()=>''],['sapw','🔐','Username dan Password',()=>''],['sabak','🗄️','Cadangkan Akun',()=>''],['pubexam','🌐','Ujian Umum',()=>'Kelola ujian umum'],['onexam','🌐','Ujian Online',()=>'Kelola ujian online'],['mapel','📖','Mata Pelajaran',()=>'Atur daftar mata pelajaran'],['adminpw','🔐','Username dan Password',()=>'Ganti username dan password Admin'],['pin','🔑','PIN',()=>'Atur PIN untuk membuka menu Pengaturan'],['recmail','📧','Email Pemulihan',()=>'Email untuk memulihkan password Admin'],['storage','🗄','Penyimpanan Server',()=>'Lihat ruang terpakai dan buang data yang tidak perlu'],['allbackup','💾','Cadangkan Semua Akun',()=>'Unduh dan pulihkan semua akun']];
+const ADMIN=[['subadmin','🏛️','Akun Sub Admin',()=>'Buat dan atur akun Sub Admin (pengelola tiap kelompok)'],['owners','👥','Akun Orang Tua, Guru dan Dosen',()=>'Buat dan atur akun'],['murid','🎒','Akun Anak, Murid dan Mahasiswa',()=>'Lihat dan kelola akun anak, murid, dan mahasiswa'],['salap','📊','Laporan Kelompok',()=>'Lihat hasil murid per guru (hanya baca)'],['sacad','💾','Cadangkan Kelompok',()=>'Cadangkan dan pulihkan kelompok'],['sastore','🧹','Bersihkan Data Kelompok',()=>'Bersihkan data yang sudah tidak diperlukan'],['pindah','🚚','Pindah Murid',()=>'Pindahkan murid ke guru lain dan atur guru murid'],['grup','🧩','Grup dan Kelas',()=>'Atur grup (kelas) di dalam kelompok'],['kelompok','🏫','Daftar Kelompok',()=>'Lihat, ubah, tangguhkan, atau hapus kelompok'],['naik','🎓','Naik Kelas',()=>'Ganti kelas banyak murid sekaligus di awal tahun ajaran'],['takeover','🔁','Ambil Alih Akun',()=>'Masuk sementara ke akun Sub Admin (perlu PIN)'],['kelas','🚚','Kelola Kelas',()=>''],['saprofil','🪪','Profil',()=>''],['pguru','🧭','Pembagian Guru',()=>''],['pgrup','🚚','Pindah Grup',()=>''],['sapw','🔐','Username dan Password',()=>''],['sabak','🗄️','Cadangkan Akun',()=>''],['pubexam','🌐','Ujian Umum',()=>'Kelola ujian umum'],['onexam','🌐','Ujian Online',()=>'Kelola ujian online'],['mapel','📖','Mata Pelajaran',()=>'Atur daftar mata pelajaran'],['adminpw','🔐','Username dan Password',()=>'Ganti username dan password Admin'],['pin','🔑','PIN',()=>'Atur PIN untuk membuka menu Pengaturan'],['recmail','📧','Email Pemulihan',()=>'Email untuk memulihkan password Admin'],['storage','🗄','Penyimpanan Server',()=>'Lihat ruang terpakai dan buang data yang tidak perlu'],['allbackup','💾','Cadangkan Semua Akun',()=>'Unduh dan pulihkan semua akun']];
 function parentPage(){
   if(TOOL)return toolPage();
   if(SESS.role==='admin'&&parentOpen)return adminPage();
@@ -1501,7 +1501,7 @@ function tabAccounts(){
       btn('Hapus',()=>ask('Hapus akun '+a.name+'?','Riwayat nilainya tetap ada.','Hapus',()=>{DB.accounts.splice(i,1);put('accounts');parentPage()}))))});
   const toggle=card('Password saat mengerjakan',
     el('p',{},el('b',{id:'passstate',style:`color:var(${passOn()?'--ok':'--no'})`},passOn()?'AKTIF':'NONAKTIF')),
-    el('p',{class:'mut'},passOn()?'Anak masuk dengan Nama dan password. Hasilnya disimpan.':DB.accounts.length?'Nama siapa pun bisa mengerjakan. Hasil tidak disimpan.':'Buat akun dulu agar password bisa diaktifkan. Selama itu nama siapa pun bisa mengerjakan dan hasil tidak disimpan.'),
+    el('p',{class:'mut'},passOn()?'Anak masuk dengan Nama dan password. Hasilnya disimpan.':DB.accounts.length?'Nama siapa pun bisa mengerjakan. Hasil tidak disimpan.':'Buat akun dulu agar password bisa dipakai. Sebelum itu, siapa pun bisa mengerjakan dan hasilnya tidak tersimpan.'),
     DB.accounts.length>0&&btn(passOn()?'Nonaktifkan password':'Aktifkan password',()=>{c.passOff=passOn();put('config');parentPage()},{id:'passtoggle',class:passOn()?'':'pri'}));
   const c=DB.config;
   return [toggle,card('Daftar akun',...(list.length?list:[el('p',{class:'mut'},'Belum ada akun.')])),
@@ -1525,7 +1525,7 @@ function tabLocks(){
 function tabDelete(){
   const canOn=SESS.role==='owner'&&SESS.p?.can_online;
   if(canOn&&!ONRS.loaded&&!ONRS.loading){loadOnRes().then(()=>{if(sheetOpen('hapus'))parentPage()})}
-  const info=el('p',{class:'mut'},'Hasil saat kamu sendiri mencoba soal. Hasil ini tidak muncul di Riwayat & Perkembangan, Laporan, maupun Peringkat Nilai, dan hanya dikelola di sini.');
+  const info=el('p',{class:'mut'},'Hasil saat kamu mencoba soal sendiri. Tidak masuk Riwayat, Laporan, atau Peringkat Nilai.');
   const section=(title,rows,delOne,delAll,empty)=>card(title,rows.length?el('p',{class:'mut'},`${rows.length} hasil`):null,
     ...(rows.length?rows.map(r=>el('div',{class:'item'},el('div',{},el('b',{},r.a),el('div',{class:'mut'},r.b)),btn('Hapus',()=>ask('Hapus hasil ini?','Hasil yang dihapus tidak bisa dikembalikan.','Hapus',()=>delOne(r)),{class:'red'}))):[el('p',{class:'mut'},empty)]),
     rows.length&&el('p',{},btn('Hapus semua',()=>ask(`Hapus semua hasil ${title.toLowerCase()}?`,'Hasil yang dihapus tidak bisa dikembalikan.','Hapus semua',delAll),{class:'red',id:'del-all-'+title.toLowerCase().replace(/\s+/g,'')})));
@@ -1551,7 +1551,7 @@ function tabBackup(){
     if(!validBackup(d))return toast('File itu bukan cadangan CAT.');
     ask('Pulihkan data?',`Semua data akun ${OW.nick} di perangkat ini diganti dengan cadangan tanggal ${d.date}. Username, password, dan PIN akunmu tidak berubah.`,'Pulihkan',async()=>{
       const n=cleanData(d.data);for(const k of Object.keys(DB)){if(k==='results_s'||k==='activity'){DB[k]=[];continue}DB[k]=n[k];await put(k)}parentOpen=false;goto('home');toast('Data dipulihkan.')});};
-  return [autoBackupCard(()=>redraw()),card('Cadangkan data',el('p',{class:'mut'},'Berisi soal, soal ujian, riwayat, daftar soal salah, dan akun anak milik akunmu. Cadangan ini bisa dipulihkan di HP atau komputer lain lewat tombol Masuk, lalu Pulihkan akun dari cadangan. Simpan di tempat yang tidak dibuka anak.'),
+  return [autoBackupCard(()=>redraw()),card('Cadangkan data',el('p',{class:'mut'},'Berisi soal, ujian, riwayat, soal yang salah, dan akun anak. Bisa dipulihkan di HP atau komputer lain lewat tombol Masuk, lalu Pulihkan akun dari cadangan. Simpan di tempat yang aman.'),
       btn('⬇ Unduh cadangan',async()=>{DB.config.lastBackup=now();await put('config');await save('Cadangan_CAT_'+OW.user+'.json',JSON.stringify({app:'cat-latihan',v:2,date:now(),account:acctOf(OW),data:DB}));parentPage()},{class:'pri',id:'backup'})),
     card('Pulihkan data',el('input',{type:'file',id:'restore',accept:'.json','aria-label':'File cadangan',onchange:e=>restore(e.target.files[0])}))];
 }
@@ -1607,7 +1607,7 @@ function tabQuestions(){
     btn('Hapus',()=>ask('Hapus soal ini?','Data yang dihapus tidak bisa dikembalikan (kecuali dari cadangan).','Hapus',()=>{DB.bank=DB.bank.filter(x=>x.id!==b.id);put('bank');parentPage()}),{class:'red'})))))];
 }
 function editorFor(bank,key,back){
-  const out=[card('',bankInfo(bank),el('p',{class:'mut'},'Perubahan hanya berlaku di aplikasi, bukan pada file Excel. Nilai ulangan yang sudah lewat tidak berubah.'),btn('◀ Kembali ke daftar',()=>{if(back)back();else{editId=null;redraw()}},{id:'qback'}))];
+  const out=[card('',bankInfo(bank),el('p',{class:'mut'},'Perubahan hanya berlaku di aplikasi, bukan di file Excel. Nilai yang sudah ada tidak berubah.'),btn('◀ Kembali ke daftar',()=>{if(back)back();else{editId=null;redraw()}},{id:'qback'}))];
   bank.sections.forEach(sec=>{
     out.push(el('h2',{},`${secLabel(sec)} (${sec.items.length} soal)`));
     sec.items.forEach((q,i)=>{
@@ -1856,7 +1856,7 @@ function tabTakeover(){
   const box=el('div',{id:'ta-box'},el('p',{class:'mut'},'Memuat daftar akun…')),log=el('div',{id:'ta-log'}),adm=isAdm();
   Promise.all([adm?[]:api('cat_admin_list',{p_token:TOKEN}),adm?api('cat_admin_sa_list',{p_token:TOKEN}).catch(()=>[]):[]]).then(([l,sl])=>{l=adm?[]:grpF(l);l=[...sl.map(s=>({id:s.id,nick:s.nick,title:'Sub Admin '+(s.gname||''),full:s.full,user:s.user,created:s.created})),...l];DATA=l;draw()}).catch(e=>box.replaceChildren(msg('err',errText(e))));
   const draw=()=>{const l=DATA;
-    box.replaceChildren(card('Pilih akun',el('p',{class:'mut'},adm?'Masuk sementara ke akun Sub Admin untuk membantu atau memeriksa. Kamu perlu PIN akun itu. Jaga kerahasiaan PIN dan data mereka.':`Masuk sementara ke akun ${KT().G.toLowerCase()} untuk membantu atau memeriksa. Kamu perlu PIN akun itu. Jaga kerahasiaan PIN dan data mereka.`),
+    box.replaceChildren(card('Pilih akun',el('p',{class:'mut'},adm?'Masuk sementara ke akun Sub Admin untuk membantu atau memeriksa. Perlu PIN akun itu. Jaga kerahasiaan datanya.':`Masuk sementara ke akun ${KT().G.toLowerCase()} untuk membantu atau memeriksa. Perlu PIN akun itu. Jaga kerahasiaan datanya.`),
       sortSel('ta-sort',TS.sort,['az','za','new','old'],v=>{TS.sort=v;draw()}),...(l.length?sortBy(l,TS.sort,{name:o=>o.nick,time:o=>o.created}).map(o=>el('div',{class:'item'},el('div',{},el('b',{},o.nick),` · ${o.title}`,el('div',{class:'mut'},o.full+' · '+o.user)),btn('Ambil alih',()=>takeDialog(o),{class:'pri ta-open'}))):[el('p',{class:'mut'},'Belum ada akun.')])))
   };
   api('cat_admin_audit',{p_token:TOKEN}).then(l=>log.replaceChildren(card('Catatan ambil alih',...(l.length?l.slice(0,30).map(x=>el('div',{class:'mut'},`${new Date(x.at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})} · ${x.act==='ambil_alih'?'masuk ke':x.act==='lihat_kredensial'?'melihat password/PIN':'gagal masuk ke'} ${x.target}`)):[el('p',{class:'mut'},'Belum ada.')])))).catch(()=>{});
@@ -1878,7 +1878,7 @@ function gatePage(title,text,toAdmin){
 }
 const needLogin=title=>SESS.role==='admin'
   ?gatePage(title,'Akun Admin hanya untuk mengatur akun. Masuk dengan akun Orang Tua atau Guru untuk memakai fitur ini.',true)
-  :gatePage(title,'Fitur ini menyimpan data, jadi perlu akun. Masuk dulu dengan akun Orang Tua atau Guru. Tanpa masuk, menu lain tetap bisa dipakai tetapi hasilnya tidak tersimpan.',false);
+  :gatePage(title,'Fitur ini menyimpan data, jadi perlu akun. Masuk dulu dengan akun Orang Tua atau Guru.',false);
 
 function acctDialog(){
   const m=$('#modal'),o=curOwner(),ad=SESS.role==='admin';
@@ -2052,11 +2052,11 @@ function tabOwners(){
     const q=low(OWS.q),shownL=sortBy(OWN_LIST.filter(o=>(!OWS.t||o.title===OWS.t)&&(!q||low(`${o.nick} ${o.full} ${o.user}`).includes(q))),OWS.sort,{name:o=>o.nick,time:o=>o.created});
     const rows=shownL.map(o=>el('div',{class:'item'},el('div',{},el('b',{},o.nick),` · ${o.title}`,o.active===false?el('b',{class:'mut'},' · nonaktif'):null,el('div',{class:'mut'},o.full),el('div',{class:'mut'},'Username: '+o.user),(o.gtxt?el('div',{class:'mut'},'Grup: '+o.gtxt):null),(o.mt?el('div',{class:'mut'},'Berwenang kelola akun guru'):null),o.hasGroup?el('div',{class:'mut'},'Kelompok: '+(o.group||'tanpa kelompok')):null,el('div',{class:'mut'},`Akun ${subTerm(o.title)[1]}: ${o.n_st??0} dari batas ${o.st_limit??50}`)),
       el('div',{class:'row'},btn('Ubah',()=>{editId=o.id;sheet()}),btn('🧭 Grup dan wewenang',()=>placeDialog(o,draw),{class:'ow-place'}),lo()?null:btn('👥 Batas akun',()=>limitDialog(o,draw),{class:'ow-limit'}),
-        btn(o.active===false?'▶ Aktifkan':'⏸ Nonaktifkan',()=>{const go=async()=>{try{const r=await api('cat_admin_set_active',{p_token:TOKEN,p_id:o.id,p_on:o.active===false});if(!r.ok)return toast(errText({message:r.error}));o.active=!(o.active===false);toast(o.active?'Akun diaktifkan.':'Akun dinonaktifkan.');draw()}catch(e){apiFail(e)}};if(o.active===false)go();else ask('Nonaktifkan akun '+o.nick+'?','Akun tidak bisa masuk dan sesi yang sedang berjalan berakhir. Data dan muridnya tetap utuh. Murid tidak ikut dinonaktifkan; pindahkan bila perlu. Bisa diaktifkan lagi kapan saja.','Nonaktifkan',go)},{class:'ow-active'}),
+        btn(o.active===false?'▶ Aktifkan':'⏸ Nonaktifkan',()=>{const go=async()=>{try{const r=await api('cat_admin_set_active',{p_token:TOKEN,p_id:o.id,p_on:o.active===false});if(!r.ok)return toast(errText({message:r.error}));o.active=!(o.active===false);toast(o.active?'Akun diaktifkan.':'Akun dinonaktifkan.');draw()}catch(e){apiFail(e)}};if(o.active===false)go();else ask('Nonaktifkan akun '+o.nick+'?','Akun tidak bisa masuk. Data dan muridnya tetap ada, dan muridnya tidak ikut nonaktif. Bisa diaktifkan lagi kapan saja.','Nonaktifkan',go)},{class:'ow-active'}),
         o.manage!==undefined&&SESS.role!=='owner'&&btn(o.manage?'🎒 Kelola murid: boleh':'🎒 Kelola murid: tidak',async()=>{try{const r=await api('cat_admin_set_manage',{p_token:TOKEN,p_id:o.id,p_on:!o.manage});if(!r.ok)return toast('Gagal menyimpan.');o.manage=!o.manage;draw()}catch(e){apiFail(e)}},{class:'tog-manage'+(o.manage?' pri':'')}),
         SESS.role!=='owner'&&btn(o.online?'🌐 Ujian Online: boleh':'🌐 Ujian Online: belum',async()=>{try{await api('cat_admin_set_online',{p_token:TOKEN,p_id:o.id,p_on:!o.online});o.online=!o.online;draw()}catch(e){apiFail(e)}},{class:'tog-online'+(o.online?' pri':'')}),
         lo()?null:btn('⬇ Cadangan',async()=>{try{const d=await api('cat_admin_export',{p_token:TOKEN,p_id:o.id});await save('Cadangan_CAT_'+o.user+'.json',JSON.stringify({app:'cat-latihan',v:2,date:now(),account:d.account,data:d.data}))}catch(e){apiFail(e)}}),
-        btn('Hapus',()=>ask('Hapus akun '+o.nick+'?',(o.n_st>0?`Akun ini masih punya ${o.n_st} murid, jadi belum bisa dihapus. Pindahkan atau hapus muridnya dulu. `:'')+'Akun beserta semua datanya (soal, riwayat) dihapus dan tidak bisa dikembalikan.','Hapus',async()=>{
+        btn('Hapus',()=>ask('Hapus akun '+o.nick+'?',(o.n_st>0?`Akun ini masih punya ${o.n_st} murid, jadi belum bisa dihapus. Pindahkan atau hapus muridnya dulu. `:'')+'Akun dan semua datanya dihapus, tidak bisa dikembalikan.','Hapus',async()=>{
           try{await api('cat_admin_delete',{p_token:TOKEN,p_id:o.id});toast('Akun dihapus.');adminPage()}catch(e){apiFail(e)}}),{class:'red'}))));
     cnt.textContent=`${shownL.length} dari ${OWN_LIST.length} akun`;box.replaceChildren(...(rows.length?rows:[el('p',{class:'mut'},OWN_LIST.length?'Tidak ada yang cocok.':'Belum ada akun.')]));
   };
@@ -2157,7 +2157,7 @@ function tabAllBackup(){
     ...(AAB.list.length?AAB.list.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} akun · ${b.kb} KB`)),
       btn('Pulihkan',async()=>{try{const d=await api('cat_adm_bk_get',{p_token:TOKEN,p_kind:'all',p_slot:b.slot});doRestore(d,'salinan '+F(b.t))}catch(e){err.replaceChildren(msg('err',errText(e)))}},{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
     btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await admAllAuto(true);toast('Salinan dibuat.');AAB.list=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{id:'ab-now',style:'margin-top:1rem'}));
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan data semua akun disimpan otomatis (2 salinan terakhir).'),auto),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Cadangan otomatis dibuat tiap Minggu pukul 00.00, saat kamu membuka aplikasi. Disimpan 2 salinan terakhir.'),auto),
     card('Cadangkan manual (unduh)',el('p',{class:'mut'},'Satu file berisi data semua akun Orang Tua dan Guru (tanpa password dan PIN). Simpan sebagai cadangan pribadi.'),
       btn('⬇ Unduh cadangan semua akun',async()=>{
         try{const d=await buildAll();await save('Cadangan_CAT_Semua_Akun.json',JSON.stringify(d))}catch(e){apiFail(e)}},{class:'pri',id:'all-backup'})),
@@ -2373,7 +2373,7 @@ function resultsPanel(cfg,vs){
           printReport(cfg,[...rows].sort((a,b)=>String(a.name).localeCompare(String(b.name),'id')),{detail:pdet.checked,code:vs.code,regOnly:!!preg?.checked})},{id:'rs-print',class:'pri'}),
         btn('⬇ Unduh CSV',()=>{if(!show.length)return toast('Belum ada data untuk diunduh.');save(`${cfg.file}_${new Date().toISOString().slice(0,10)}.csv`,csvOf(show))},{id:'rs-csv',class:'pri'}),
         btn(`🗑 Hapus semua (${on.length})`,()=>ask('Hapus semua data?',`${on.length} data${vs.code?' untuk kode '+vs.code:''} akan dihapus dari daftar. Data bisa dikembalikan lewat "Kembalikan semua".`,'Hapus semua',()=>act(()=>cfg.delAll(true,vs.code||null))),{id:'rs-delall',class:'red',disabled:!on.length}),
-        cfg.purge&&btn(`🧹 Buang permanen (${off.length})`,()=>ask('Buang permanen?',`${off.length} data yang sudah dihapus${vs.code?' untuk kode '+vs.code:''} akan dibuang dari server dan TIDAK bisa dikembalikan. Ini mengosongkan ruang penyimpanan.`,'Buang permanen',()=>act(()=>cfg.purge(vs.code||null))),{id:'rs-purge',class:'red',disabled:!off.length}),
+        cfg.purge&&btn(`🧹 Buang permanen (${off.length})`,()=>ask('Buang permanen?',`${off.length} data yang sudah dihapus${vs.code?' untuk kode '+vs.code:''} akan dibuang dan TIDAK bisa dikembalikan.`,'Buang permanen',()=>act(()=>cfg.purge(vs.code||null))),{id:'rs-purge',class:'red',disabled:!off.length}),
         btn(`↩ Kembalikan semua (${off.length})`,()=>ask('Kembalikan semua data?',`${off.length} data yang dihapus akan muncul lagi.`,'Kembalikan',()=>act(()=>cfg.delAll(false,vs.code||null))),{id:'rs-restoreall',disabled:!off.length}),
         btn('⟳ Muat ulang',()=>act(()=>cfg.reload()),{id:'rs-reload'})),
       ...(shown.length?shown.map(r=>{
@@ -2436,7 +2436,7 @@ function tabOwnerResults(){
     async setDel(ids,del){ids.forEach(id=>{const r=OWR.rows.find(x=>x.id===id);if(r)r.del=del})},
     async delAll(del,code){OWR.rows.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del})},
     async reload(){OWR.loaded=false;OWR.err='';try{OWR.rows=await api('cat_admin_owner_results',{p_token:TOKEN});OWR.loaded=true}catch(e){apiFail(e,'Gagal memuat. ')}}};
-  return [card('Hasil ujian semua akun',el('p',{class:'mut'},'Hasil ujian yang dikerjakan lewat akun guru, orang tua, dan dosen. Menghapus di sini hanya menyaring daftar cetak di layar ini; data di akun pemiliknya tidak berubah.'),resultsPanel(cfg,RVS.ow))];
+  return [card('Hasil ujian semua akun',el('p',{class:'mut'},'Hasil ujian dari akun guru, orang tua, dan dosen. Menghapus di sini hanya menyaring daftar di layar ini; data di akun pemiliknya tidak berubah.'),resultsPanel(cfg,RVS.ow))];
 }
 
 /* ===== akun murid: Murid -> Guru/Orang Tua/Dosen -> Admin ===== */
@@ -2589,7 +2589,7 @@ async function accessDialog(kind,code){
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Akses soal: '+code),
-    el('p',{class:'mut'},'Pilih siapa yang bisa memakai kode ini. Kalau tidak ada yang dicentang, tidak ada murid yang bisa memakainya. Hasil pengerjaan masuk ke kamu sebagai pembuat soal. Tambah akun yang boleh melihat hasil lewat tombol Bagikan.'),
+    el('p',{class:'mut'},'Pilih siapa yang bisa memakai kode ini. Kalau tidak ada yang dicentang, tidak ada murid yang bisa memakainya. Hasilnya masuk ke kamu. Untuk membagikan hasil ke akun lain, pakai tombol Bagikan.'),
     ...(gps.length?[el('b',{},'Per grup'),...gps.map(g=>ck('grup',g.id,g.name+' ('+g.n+' murid)'))]:[el('p',{class:'mut'},'Belum ada grup.')]),
     err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'ac-save'}))));
   m.hidden=false;
@@ -2615,7 +2615,7 @@ async function shareDialog(kind,code){
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Guru yang melihat hasil: '+code),
-    el('p',{class:'mut'},kind==='paket'?'Murid milik guru/orang tua/dosen yang kamu pilih di sini bisa memakai kode belajar ini. Yang dibagikan hanya paketnya. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.':'Murid milik guru/orang tua/dosen yang kamu pilih di sini bisa mengerjakan kode ini. Yang dibagikan hanya kodenya. Waktu, nilai minimal, acak, dan pengaturan lain tetap milikmu. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.'),
+    el('p',{class:'mut'},kind==='paket'?'Murid dari akun yang kamu pilih bisa memakai kode belajar ini. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.':'Murid dari akun yang kamu pilih bisa mengerjakan kode ini. Pengaturan waktu dan nilai tetap milikmu. Hasilnya masuk ke daftar guru murid itu dan ke daftarmu. Kosongkan untuk berhenti berbagi.'),
     pick,err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'sh-save'}))));
   m.hidden=false;
 }
@@ -2639,7 +2639,7 @@ async function linkDialog(s){
     catch(e){err.replaceChildren(msg('err',errText(e)))}
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Guru murid: '+s.full),
-    el('p',{class:'mut'},'Guru di daftar ini bisa melihat laporan pembelajaran mandiri murid ini, tanpa bisa mengelola akunnya. Soal dipakai murid lewat Akses murid di tiap soal. Hanya guru satu kelompokmu.'),
+    el('p',{class:'mut'},'Guru di daftar ini bisa melihat laporan belajar mandiri murid ini, tanpa mengelola akunnya. Hanya guru di kelompokmu.'),
     ...(boxes.length?boxes:[el('p',{class:'mut',id:'lk-none'},'Belum ada guru lain di kelompokmu.')]),err,
     el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),boxes.length?btn('Simpan',go,{class:'pri',id:'lk-save'}):null)));
   m.hidden=false;
@@ -2694,7 +2694,7 @@ function tabStudents(){
   }
   drawRows();
   return [picker&&card('',picker),
-    card('Murid',STU.quota&&el('p',{id:'st-quota',class:STU.quota.n>=STU.quota.limit?'err':'mut'},`${STU.quota.n} dari ${STU.quota.limit} akun terpakai.${STU.quota.n>=STU.quota.limit?(adm?' Batas penuh. Naikkan di Akun Guru, Orang Tua dan Dosen.':' Batas penuh. Minta Admin menaikkan batasnya.'):''}`),el('p',{class:'mut'},'Murid masuk lewat tombol Masuk dengan username dan password dari sini, tanpa password lagi saat tes. Username tidak boleh sama dengan akun lain. Murid hanya terlihat oleh akun ini.'),
+    card('Murid',STU.quota&&el('p',{id:'st-quota',class:STU.quota.n>=STU.quota.limit?'err':'mut'},`${STU.quota.n} dari ${STU.quota.limit} akun terpakai.${STU.quota.n>=STU.quota.limit?(adm?' Batas penuh. Naikkan di Akun Guru, Orang Tua dan Dosen.':' Batas penuh. Minta Admin menaikkan batasnya.'):''}`),el('p',{class:'mut'},'Murid masuk lewat tombol Masuk dengan username dan password dari sini. Username tidak boleh sama dengan akun lain.'),
       el('div',{class:'row'},btn('＋ Tambah murid',()=>{STU.edit='new';redraw()},{class:'pri',id:'st-add'}),btn('📥 Impor dari Excel',()=>importDialog(),{id:'st-imp'})),
       ((isSub()||STU.grpMode)&&(STU.subs||[]).length)?select('st-gf','Tampilkan grup',[['','Semua grup ('+STU.list.length+')'],...STU.subs.map(g=>[g.id,g.name+' ('+STU.list.filter(s=>s.sub===g.id).length+')']),['-','Tanpa grup']],STU.gf||'',v=>{STU.gf=v;drawRows()}):null,
       kl.length&&!adm?select('st-kf','Tampilkan kelas',[['','Semua kelas ('+STU.list.length+')'],...kl.map(k=>[k,k+' ('+STU.list.filter(s=>s.kelas===k).length+')']),['-','Tanpa kelas']],STU.kf||'',v=>{STU.kf=v;drawRows()}):null,
@@ -2711,7 +2711,7 @@ function kelasField(id,cur){
   const draw=()=>chips.replaceChildren(...kelasList().map(k=>btn(k,()=>{const a=read();if(!a.includes(k))a.push(k);inp.value=a.join(', ')},{class:'chip'})));
   const read=()=>inp.value.split(/[,;]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
   draw();
-  const node=el('div',{},el('label',{for:id},'Dibatasi untuk kelas (opsional)'),inp,chips,el('p',{class:'mut'},'Murid di luar kelas ini tidak bisa memakai kode. Kelas murid diatur di menu Murid.'));
+  const node=el('div',{},el('label',{for:id},'Dibatasi untuk kelas (opsional)'),inp,chips,el('p',{class:'mut'},'Murid di luar kelas ini tidak bisa memakai kode.'));
   return {node,read};
 }
 
@@ -2847,7 +2847,7 @@ async function autoBackup(force){
 function autoBackupCard(refresh){
   const box=el('div',{id:'ab-box'},el('p',{class:'mut'},'Memuat…')),F=t=>tgl(t)+' '+jam(t).slice(0,5);
   api('cat_backup_list',{p_token:TOKEN}).then(l=>{
-    box.replaceChildren(el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan datamu disimpan otomatis di akun ini (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),
+    box.replaceChildren(el('p',{class:'mut'},'Cadangan otomatis dibuat tiap Minggu pukul 00.00, saat kamu membuka aplikasi. Disimpan 2 salinan terakhir. Pakai kalau ada data terhapus atau salah ubah.'),
       ...(l.length?l.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},b.kb+' KB')),btn('Pulihkan',()=>restoreAuto(b),{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
       btn('Buat salinan sekarang',async()=>{const ok=await autoBackup(true);toast(ok?'Salinan dibuat.':'Gagal membuat salinan.');refresh()},{id:'ab-now',style:'margin-top:1.1rem'}))
   }).catch(()=>box.replaceChildren(el('p',{class:'mut'},'Gagal memuat daftar salinan.')));
@@ -2913,7 +2913,7 @@ function tabMove(){
   }else if(!OWN_LIST.length&&!STU.ownersLoading){STU.ownersLoading=true;api('cat_admin_list',{p_token:TOKEN}).then(l=>{OWN_LIST=grpF(l);STU.ownersLoading=false;redraw()}).catch(()=>{STU.ownersLoading=false})}
   const opts=[['','— pilih akun —'],...OWN_LIST.map(o=>[o.id,`${o.nick} · ${o.title}${o.n_st!=null?` (${o.n_st} ${subTerm(o.title)[1]})`:''}`])];
   const from=own?el('p',{class:'mut'},'Daftar di bawah berisi semua murid di kelompokmu.'):select('mv-from','Dari akun',opts,MV.from,v=>{MV.from=v;MV.extra='';MV.ids=new Set();MV.loaded=false;MV.list=[];if(v)loadMv();else redraw()});
-  const out=[card('Pindah murid',el('p',{class:'mut'},'Murid pindah ke guru, orang tua, atau dosen lain. Riwayat belajar murid ikut pindah, begitu juga hasil ulangan dan ujian yang sudah masuk ke daftar guru lama. Username dan password tidak berubah.'),from)];
+  const out=[card('Pindah murid',el('p',{class:'mut'},'Murid pindah ke guru, orang tua, atau dosen lain, lengkap dengan riwayat dan hasilnya. Username dan password tidak berubah.'),from)];
   if(!MV.from)return out;
   if(own&&!MV.loaded&&!MV.loading&&OWN_LIST.length)loadMv();
   if(!MV.loaded)return [...out,card('',el('p',{class:'mut'},MV.err||'Memuat murid…'))];
@@ -2946,7 +2946,7 @@ function tabMove(){
         if(!r.ok)return err2.replaceChildren(msg('err',errText({message:r.error})));
         toast(r.n?done.replace('#',r.n):'Tidak ada yang berubah.');OWN_LIST=[];MV.loaded=false;loadMv()}
       catch(e){apiFail(e)}};
-    out.push(card('Guru murid',el('p',{class:'mut'},'Guru yang tercatat boleh melihat laporan pembelajaran mandiri murid dan memberi soal, tanpa bisa mengelola akunnya.'),
+    out.push(card('Guru murid',el('p',{class:'mut'},'Guru yang tercatat bisa melihat laporan belajar mandiri murid dan memberi soal, tanpa mengelola akunnya.'),
       select('mv-extra','Akun guru',opts.filter(o=>o[0]!==MV.from),MV.extra,v=>{MV.extra=v}),err2,
       el('div',{class:'row',style:'margin-top:8px'},btn(`Tambahkan ke ${MV.ids.size} murid`,act('cat_student_link_add','Guru ditambahkan ke # murid.'),{class:'pri',id:'mv-addx'}),
         btn(`Hapus dari ${MV.ids.size} murid`,act('cat_student_link_del','Guru dihapus dari # murid.'),{class:'red',id:'mv-delx'}))));
@@ -2970,11 +2970,11 @@ function tabPromoteSub(){
     const map=subs.filter(g=>cnt(g.id)&&PS.to[g.id]);
     if(!map.length)return toast('Pilih dulu kolom "menjadi".');
     const n=map.reduce((t,g)=>t+cnt(g.id),0);
-    ask('Naik '+P.toLowerCase()+' '+n+' '+M+'?',`${map.length} ${P.toLowerCase()} diganti serentak berdasarkan daftar saat ini, jadi tidak saling menimpa. Hanya penempatan ${P.toLowerCase()} yang berubah; riwayat belajar tetap.`,'Terapkan',async()=>{
+    ask('Naik '+P.toLowerCase()+' '+n+' '+M+'?',`${map.length} ${P.toLowerCase()} diganti sekaligus. Riwayat belajar tidak berubah.`,'Terapkan',async()=>{
       try{for(const g of map){const ids=PS.list.filter(s=>s.sub===g.id).map(s=>s.id);const r=await api('cat_student_sub_set',{p_token:TOKEN,p_ids:ids,p_sub:PS.to[g.id]==='-'?null:PS.to[g.id]});if(!r.ok)return toast(errText({message:r.error}))}
         toast(n+' '+M+' diperbarui.');PS.to={};PS.loaded=false;STU.loaded=false;GP.d=null;loadPs()}catch(e){apiFail(e)}});
   };
-  return [card('Naik '+P+' massal',el('p',{class:'mut'},`Pindahkan semua ${M} satu ${P.toLowerCase()} ke ${P.toLowerCase()} berikutnya di awal tahun ajaran. Semua perubahan berlaku serentak. Kolom "menjadi" yang kosong tidak diubah.`),
+  return [card('Naik '+P+' massal',el('p',{class:'mut'},`Pindahkan semua ${M} satu ${P.toLowerCase()} ke ${P.toLowerCase()} berikutnya sekaligus. Kolom "menjadi" yang kosong tidak diubah.`),
     el('div',{class:'row'},btn('Isi otomatis (urutan berikutnya)',auto,{id:'pr-auto'}),btn('Kosongkan',()=>{PS.to={};redraw()})),
     ...(rows.length?rows:[el('p',{class:'mut'},'Belum ada '+P.toLowerCase()+'.')]),btn('Terapkan',go,{class:'pri',id:'pr-go'}))];
 }
@@ -2989,10 +2989,10 @@ function tabPromote(){
     const map=PR.rows.filter(r=>r.kelas&&(PR.to[key(r)]||'').trim()&&(PR.to[key(r)].trim()!==r.kelas)).map(r=>({owner:r.owner,from:r.kelas,to:PR.to[key(r)].trim()}));
     if(!map.length)return toast('Isi kolom "menjadi" dulu.');
     const n=PR.rows.filter(r=>map.some(m=>m.owner===r.owner&&m.from===r.kelas)).reduce((t,r)=>t+r.n,0);
-    ask('Naik kelas '+n+' murid?',`${map.length} kelas diganti serentak. Contoh: ${map[0].from} menjadi ${map[0].to}. Ini hanya mengubah kolom Kelas, data belajar tidak berubah.`,'Terapkan',async()=>{
+    ask('Naik kelas '+n+' murid?',`${map.length} kelas diganti sekaligus. Contoh: ${map[0].from} menjadi ${map[0].to}. Data belajar tidak berubah.`,'Terapkan',async()=>{
       try{const c=await api('cat_admin_promote',{p_token:TOKEN,p_map:map});toast(c+' murid diperbarui.');PR.to={};PR.loaded=false;loadPr()}catch(e){apiFail(e)}});
   };
-  return [card('Naik kelas massal',el('p',{class:'mut'},'Ganti kelas banyak murid sekaligus di awal tahun ajaran. Semua perubahan berlaku serentak, jadi 7A menjadi 8A dan 8A menjadi 9A tidak saling menimpa. Kolom "menjadi" yang kosong tidak diubah. Untuk yang lulus, tulis misalnya Lulus.'),
+  return [card('Naik kelas massal',el('p',{class:'mut'},'Ganti kelas banyak murid sekaligus di awal tahun ajaran. Perubahan berlaku serentak, jadi 7A→8A dan 8A→9A tidak saling menimpa. Kolom "menjadi" yang kosong tidak diubah. Untuk yang lulus, tulis Lulus.'),
     el('div',{class:'row'},btn('Isi otomatis (angka + 1)',auto,{id:'pr-auto'}),btn('Kosongkan',()=>{PR.to={};redraw()})),
     ...(rows.length?rows:[el('p',{class:'mut'},'Belum ada murid.')]),btn('Terapkan',go,{class:'pri',id:'pr-go'}))];
 }
@@ -3040,7 +3040,7 @@ function tabLapMurid(){
   if(!STU.loaded){if(!STU.loading){STU.loading=true;loadStu().finally(()=>STU.loading=false)}return [card('',el('p',{class:'mut'},STU.err||'Memuat daftar murid…'))]}
   if(SESS.p?.can_online&&!ONRS.loaded&&!ONRS.loading)loadOnRes();
   const L0=STU.list,kl=kelasList(),L=L0.filter(s=>!LM.kelas||s.kelas===LM.kelas);
-  if(!L0.length)return [card('Laporan Murid',el('p',{class:'mut'},'Belum ada murid. Buat akun murid dulu di Pengaturan → Murid (akun login).'))];
+  if(!L0.length)return [card('Laporan Murid',el('p',{class:'mut'},'Belum ada murid. Buat akun murid dulu di menu Akun.'))];
   if(LM.sid&&!L.some(s=>s.id===LM.sid))LM.sid='';
   const hist=sid=>DB.history.filter(h=>h.ext&&h.sid===sid),act=sid=>(DB.activity||[]).filter(h=>h.ext&&h.sid===sid);
   const onl=sid=>(ONRS.rows||[]).filter(r=>r.sid===sid&&!r.del);
@@ -3135,7 +3135,7 @@ function tabItemAnalysis(on){
   const head=['Soal','Isi soal','Peserta','% benar','Kategori','% kosong','Jawaban salah terbanyak','Daya pembeda'];
   const data=st.map(s=>[s.lab,s.x||'-',s.n,fmt(round(s.p)),s.cat,fmt(round(s.blankP)),s.top,s.disc]);
   const dl=()=>csvSave('Analisis_Soal_'+LU.code,head,data),pdf=()=>printTables('Analisis Butir Soal',`Kode ${LU.code} · ${rows.length} peserta · Dicetak ${now()}`,[{h:'Dari paling sulit ke paling mudah',head,rows:data}]);
-  return [card('Analisis butir soal',mode,sel,el('p',{class:'mut'},`${rows.length} peserta · rata-rata tingkat kemudahan ${avgP}%. Urutan dari soal paling sulit. Mudah: benar 80% ke atas, Sedang: 40 sampai 79%, Sulit: di bawah 40%. Daya pembeda (selisih benar kelompok atas dan bawah, 27%) muncul bila pesertanya 10 atau lebih; makin mendekati 1 makin baik, di bawah 0,2 perlu ditinjau.`),
+  return [card('Analisis butir soal',mode,sel,el('p',{class:'mut'},`${rows.length} peserta · rata-rata tingkat kemudahan ${avgP}%. Diurutkan dari soal tersulit. Mudah: benar 80% ke atas. Sedang: 40–79%. Sulit: di bawah 40%. Daya pembeda (selisih benar antara kelompok atas dan bawah) muncul bila peserta 10 atau lebih. Makin mendekati 1 makin baik; di bawah 0,2 perlu ditinjau.`),
       el('div',{class:'row'},btn('⬇ Unduh CSV',dl,{class:'pri',id:'an-csv'}),btn('🖨 Cetak / PDF',pdf,{id:'an-pdf'}))),
     card('Hasil per soal (paling sulit di atas)',...st.map(s=>el('div',{class:'item anitem'},el('div',{style:'width:100%'},
       el('div',{class:'anhead'},el('b',{},`${s.lab} · ${s.cat}`),el('b',{style:`color:var(--${s.p>=80?'ok':s.p<40?'no':'mut'})`},fmt(round(s.p))+'% benar')),
@@ -3194,7 +3194,7 @@ function tabNotice(){
   const chk=el('div',{class:'picklist',hidden:NT.aud!=='pick'},...people.map(p=>el('label',{class:'chk'},el('input',{type:'checkbox',checked:NT.sel.has(p.id),onchange:e=>{e.target.checked?NT.sel.add(p.id):NT.sel.delete(p.id)}}),' '+p.n)));
   const sent=(NT.sent||[]).map(x=>el('div',{class:'item'},el('div',{},el('b',{},x.title),el('div',{class:'mut'},`${tgl(x.at)} ${jam(x.at).slice(0,5)} · ${x.n} penerima · dibaca ${x.n_read}`),el('div',{class:'mut'},'Ke: '+(x.to||'-')+(x.n>6?' dan lainnya':'')),el('p',{style:'white-space:pre-wrap;margin:.3rem 0 0'},x.body)),
     btn('Hapus',()=>ask('Hapus pengumuman ini?','Pengumuman juga hilang dari inbox penerima.','Hapus',async()=>{try{await api('cat_notice_delete',{p_token:TOKEN,p_id:x.id});NT.sent=null;redraw()}catch(e){apiFail(e)}}),{class:'red'})));
-  return [card('Kirim pengumuman',el('p',{class:'mut'},`Pesan searah ke ${who}. Penerima melihatnya di tombol 🔔 di kanan atas, di sebelah kiri nama akunnya.`),
+  return [card('Kirim pengumuman',el('p',{class:'mut'},`Pesan searah ke ${who}. Penerima melihatnya di tombol 🔔 di kanan atas.`),
     el('div',{class:'form-stack'},field('nt-title','Judul'),el('div',{},el('label',{for:'nt-body'},'Isi pesan'),el('textarea',{id:'nt-body',rows:6,maxlength:2000})),
     select('nt-to','Kirim ke',opts,NT.aud,v=>{NT.aud=v;chk.hidden=v!=='pick'}),chk,err,
     el('p',{},btn('Kirim',send,{class:'pri',id:'nt-send'})))),
@@ -3232,8 +3232,8 @@ function paketForm(p){
   const err=el('div'),status=el('div',{id:'pk-status'}),cur=p?.modes||{materi:true,belajar:true,ulangan:true};
   let book=p?{sections:p.sections,lessons:p.lessons||[],lessonMeta:p.lessonMeta||[],errors:[],warns:[]}:null;PK.fileName=p?.fileName||'';
   const setBox=el('div',{id:'pk-set'});let ef=null;
-  const drawSet=()=>{ef=null;if(!book||book.errors.length||!book.sections.length){setBox.replaceChildren(el('p',{class:'mut'},'Pengaturan Ulangan (waktu, nilai minimal, acak, nilai dan pembahasan) muncul setelah file yang berisi soal diupload.'));return}
-    ef=examForm('pk-',book.sections,examSet({set:p?.set}),{tries:true});setBox.replaceChildren(el('h3',{},'Pengaturan Ulangan dari kode ini'),el('p',{class:'mut'},'Berlaku untuk murid yang memakai kode ini dan tidak bisa mereka ubah. Ulangan dari file yang diupload murid sendiri tetap diatur muridnya.'),ef.node)};
+  const drawSet=()=>{ef=null;if(!book||book.errors.length||!book.sections.length){setBox.replaceChildren(el('p',{class:'mut'},'Pengaturan Ulangan (waktu, nilai minimal, acak, nilai, pembahasan) muncul setelah file soal diunggah.'));return}
+    ef=examForm('pk-',book.sections,examSet({set:p?.set}),{tries:true});setBox.replaceChildren(el('h3',{},'Pengaturan Ulangan dari kode ini'),el('p',{class:'mut'},'Berlaku untuk murid yang memakai kode ini dan tidak bisa mereka ubah.'),ef.node)};
   const showB=()=>{drawSet();status.replaceChildren();if(book&&!book.errors.length)status.append(msg('good',`✔ ${metaText(metaOf(book))} · ${countOf(book)} soal · ${book.lessons?.length||0} materi`));
     for(const [c,t,a] of [['err','Perbaiki dulu di Excel:',book?.errors||[]],['warn','Perhatian:',book?.warns||[]]])if(a.length)status.append(el('div',{class:'msg '+c},t,el('ul',{},a.map(x=>el('li',{},x)))))};
   const load=async f=>{book=null;status.replaceChildren();if(!f)return;try{if(!/\.(xlsx|xlsm)$/i.test(f.name))throw Error('gunakan file .xlsx');book=parseBook(readXlsx(await f.arrayBuffer()));PK.fileName=f.name;if(book.errors.length)book=Object.assign(book,{});showB()}catch(e){status.append(msg('err','File tidak bisa dibaca: '+e.message))}};
@@ -3363,7 +3363,7 @@ function tabStorage(){
   return [
     card('Penyimpanan server',el('p',{},`Terpakai ${sz(d.db)} dari batas sekitar 500 MB (${pct}%).`),
       el('div',{style:'height:10px;background:var(--line,#ddd);border-radius:6px;overflow:hidden'},el('div',{style:`height:100%;width:${Math.max(2,Math.min(100,d.db/5242880))}%;background:${pct>=80?'#c0392b':pct>=60?'#d68910':'#2e8b57'}`})),
-      el('p',{class:'mut'},'Hasil tamu dibatasi 1000 per kode ujian umum dan 1500 per ujian online. Data yang dihapus dibuang permanen otomatis setelah 30 hari.'),
+      el('p',{class:'mut'},'Hasil tamu dibatasi 1000 per ujian umum dan 1500 per ujian online. Data yang sudah dihapus dibuang otomatis setelah 30 hari.'),
       btn('⟳ Muat ulang',()=>{STO.d=null;redraw()},{id:'sto-reload'})),
     card('Bisa dibersihkan',
       row('Hasil ujian umum (tamu & akun)',`${d.pub.n} data · ${d.pub.del} sudah dihapus · ${sz(d.pub.bytes)}`,purge('pub','hasil ujian umum yang sudah dihapus',d.pub.del)),
@@ -3372,7 +3372,7 @@ function tabStorage(){
       row('Salinan otomatis semua akun',sz(d.data.bk),purge('backup','semua salinan otomatis',d.data.bk?1:0)),
       row('Catatan aktivitas admin',`${d.audit.n} catatan · ${sz(d.audit.bytes)}`,purge('audit','catatan aktivitas lebih dari 90 hari',d.audit.n))),
     card('Akun terbesar',...(d.top.length?d.top.map(t=>row(`${t.nick||t.full||'-'} · ${t.role==='student'?'murid':t.title||t.role}`,sz(t.bytes))):[el('p',{class:'mut'},'Belum ada data.')]),
-      el('p',{class:'mut'},'Atur isi akun lewat menu Ambil Alih Akun atau minta pemiliknya menghapus soal/hasil yang tidak dipakai.'))]
+      el('p',{class:'mut'},'Hapus soal atau hasil yang tidak dipakai lewat Ambil Alih Akun, atau minta pemilik akunnya.'))]
 }
 
 /* ---------- Peringkat nilai: filter kelas, mapel, materi; urutkan ---------- */
@@ -3428,7 +3428,7 @@ function tabEvaluasi(){
   const cur=lim.find(l=>l.code+l.kind===EV.code);
   const stuRows=cur?(STU.list||[]).map(s=>({s,used:triesUsed(cur.code,cur.kind,s.id)})).filter(x=>x.used>0).sort((a,b)=>(b.used>=cur.n)-(a.used>=cur.n)||cmpT(a.s.full,b.s.full)):[];
   const c1=card('Kesempatan murid habis',
-    el('p',{class:'mut'},'Murid yang kehabisan kesempatan bisa diberi kesempatan lagi dengan alasan tertentu. Hasil lamanya tetap tersimpan.'),
+    el('p',{class:'mut'},'Murid yang kesempatannya habis bisa diberi kesempatan lagi. Hasil lamanya tetap tersimpan.'),
     lim.length?el('div',{},select('ev-code','Kode ujian / ulangan',lim.map(l=>[l.code+l.kind,`${l.code} · ${kindT(l.kind)} · maks ${l.n} kali`]),EV.code,v=>{EV.code=v;redraw()}),
       ...(stuRows.length?stuRows.map(({s,used})=>el('div',{class:'item'},el('div',{},el('b',{},s.full),el('div',{class:'mut'},`Terpakai ${used} dari ${cur.n}${used>=cur.n?' · kesempatan habis':''}`)),
         btn('Beri kesempatan lagi',()=>reasonDialog(`Beri kesempatan lagi untuk ${s.full}?`,`Hitungan percobaan kode ${cur.code} dimulai dari awal.`,'Beri kesempatan',why=>reset(s.id,cur,s.full,why)),{class:used>=cur.n?'pri':''}))):[el('p',{class:'mut'},'Belum ada murid yang mengerjakan kode ini.')])
@@ -3524,7 +3524,7 @@ function tabGroups(){
       btn(g.suspended?'▶ Aktifkan lagi':'⏸ Tangguhkan',()=>{
         const run=async()=>{try{const r=await api('cat_group_suspend',{p_token:TOKEN,p_id:g.id,p_on:!g.suspended});if(!r.ok)return toast(errText({message:r.error}));toast(g.suspended?'Kelompok diaktifkan lagi.':'Kelompok ditangguhkan.');grReload()}catch(e){apiFail(e)}};
         if(g.suspended)run();else ask('Tangguhkan kelompok '+g.name+'?','Semua akun di kelompok ini (Sub Admin, guru, murid) tidak bisa masuk sampai diaktifkan lagi. Data tidak dihapus.','Tangguhkan',run)},{class:'gr-susp'}),
-      btn('Hapus',()=>ask('Hapus kelompok '+g.name+'?','Anggotanya menjadi tanpa kelompok. Pembagian soal yang tidak sah lagi akan terputus.','Hapus',async()=>{
+      btn('Hapus',()=>ask('Hapus kelompok '+g.name+'?','Anggotanya menjadi tanpa kelompok, dan pembagian soal antar kelompok terputus.','Hapus',async()=>{
         try{const r=await api('cat_group_delete',{p_token:TOKEN,p_id:g.id});if(!r.ok)return toast(errText({message:r.error}));toast('Kelompok dihapus.'+(r.cut?` ${r.cut} pembagian diputus.`:''));grReload()}catch(e){apiFail(e)}}),{class:'red gr-del'}));
     const form=GR.edit===g.id?el('div',{class:'gr-form',style:'margin-top:8px'},
       field('gr-ren'+i,'Nama kelompok',{value:g.name,maxlength:'40'}),
@@ -3729,12 +3729,12 @@ function tabAdmBackup(){
     fr.onerror=()=>err.replaceChildren(msg('err','Berkas tidak bisa dibaca.'));
     fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch{return err.replaceChildren(msg('err','Berkas bukan cadangan yang benar.'))}
       if(d?.app!=='CAT'||!['cadangan_kelompok','cadangan_grup'].includes(d.jenis))return err.replaceChildren(msg('err','Berkas bukan cadangan kelompok CAT.'));
-      ask('Pulihkan ke kelompok '+g.name+'?',`Berkas: ${d.kelompok||'-'}, ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun yang belum ada dibuat lagi beserta hasil belajarnya. Akun dengan username yang sudah ada dibiarkan, tidak ditimpa.`,'Pulihkan',async()=>{
+      ask('Pulihkan ke kelompok '+g.name+'?',`Berkas: ${d.kelompok||'-'}, ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun baru dibuat lagi beserta hasil belajarnya. Username yang sudah ada tidak ditimpa.`,'Pulihkan',async()=>{
         try{const r=await api('cat_sa_restore',{p_token:TOKEN,p_data:d,p_group:g.id});toast(`Dipulihkan: ${r.guru} guru, ${r.murid} murid.${r.lewati?` ${r.lewati} dilewati (sudah ada atau tidak lengkap).`:''}`);AB.list=null;redraw()}catch(e){err.replaceChildren(msg('err',errText(e)))}})};
     fr.readAsText(file)};
   const F=t=>tgl(t)+' '+jam(t).slice(0,5),A=AB.auto||{};
   if(!AB.auto&&!AB.aloading){AB.aloading=true;api('cat_adm_bk_list',{p_token:TOKEN,p_kind:null}).then(r=>{AB.auto=r||{};AB.aloading=false;redraw()}).catch(()=>{AB.aloading=false;AB.auto={};redraw()})}
-  const fromAuto=(g,b)=>api('cat_adm_bk_get',{p_token:TOKEN,p_kind:g.id,p_slot:b.slot}).then(d=>ask('Pulihkan dari salinan '+F(b.t)+'?',`Kelompok ${g.name}: ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun yang belum ada dibuat lagi beserta hasil belajarnya. Akun dengan username yang sudah ada dibiarkan, tidak ditimpa.`,'Pulihkan',async()=>{
+  const fromAuto=(g,b)=>api('cat_adm_bk_get',{p_token:TOKEN,p_kind:g.id,p_slot:b.slot}).then(d=>ask('Pulihkan dari salinan '+F(b.t)+'?',`Kelompok ${g.name}: ${(d.guru||[]).length} guru, ${(d.murid||[]).length} murid. Akun baru dibuat lagi beserta hasil belajarnya. Username yang sudah ada tidak ditimpa.`,'Pulihkan',async()=>{
     try{const r=await api('cat_sa_restore',{p_token:TOKEN,p_data:d,p_group:g.id});toast(`Dipulihkan: ${r.guru} guru, ${r.murid} murid.${r.lewati?` ${r.lewati} dilewati (sudah ada atau tidak lengkap).`:''}`);AB.list=null;redraw()}catch(e){err.replaceChildren(msg('err',errText(e)))}})).catch(e=>err.replaceChildren(msg('err',errText(e))));
   const rows=sortBy(AB.list,AB.sort,{name:g=>g.name,time:g=>g.created}).map(g=>{const fi=el('input',{type:'file',accept:'.json,application/json',hidden:true,class:'ab-file',onchange:e=>{restore(g,e.target.files[0]);e.target.value=''}});
     const bl=A[g.id]||[];
@@ -3743,7 +3743,7 @@ function tabAdmBackup(){
         ...(bl.length?bl.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n1} guru · ${b.n2} murid · ${b.kb} KB`)),btn('Pulihkan',()=>fromAuto(g,b),{class:'ab-restore'}))):[el('p',{class:'mut'},AB.auto?'Belum ada salinan otomatis.':'Memuat…')]),
         btn('Buat salinan sekarang',async e=>{const b=e.currentTarget;busy(b,'Menyimpan…');try{await api('cat_adm_bk_groups',{p_token:TOKEN,p_force:true,p_group:g.id});toast('Salinan dibuat.');AB.auto=null;redraw()}catch(x){idle_(b);err.replaceChildren(msg('err',errText(x)))}},{class:'ab-now'}))),
       el('div',{class:'row'},btn('⬇ Cadangkan',e=>down(g,e.currentTarget),{class:'pri ab-down'}),btn('⬆ Pulihkan',()=>fi.click(),{class:'ab-up'}),fi))});
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan tiap kelompok disimpan otomatis (2 salinan terakhir). Buka salinan otomatis di tiap kelompok untuk memulihkan.')),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Cadangan otomatis dibuat tiap Minggu pukul 00.00, saat kamu membuka aplikasi. Disimpan 2 salinan terakhir per kelompok. Buka salinan di tiap kelompok untuk memulihkan.')),
     card('Cadangkan Kelompok',el('p',{class:'mut'},'Berisi akun guru, akun murid beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.'),sortSel('ab-sort',AB.sort,['az','za','new','old'],v=>{AB.sort=v;redraw()}),err,...(rows.length?rows:[el('p',{class:'mut'},'Belum ada kelompok.')]))];
 }
 const SBK={list:null,loading:false,err:''};
@@ -3751,7 +3751,7 @@ function tabSaBackupSub(kelasMode){
   const P=KT().P,G=KT().G,M=KT().M,F=t=>tgl(t)+' '+jam(t).slice(0,5),err=el('div');
   if(kelasMode&&!STU.loaded&&!STU.loading){STU.loading=true;loadStu().finally(()=>STU.loading=false)}
   if(!SBK.list&&!SBK.loading){SBK.loading=true;api('cat_sa_auto_list',{p_token:TOKEN}).then(l=>{SBK.list=l;SBK.loading=false;redraw()}).catch(e=>{SBK.loading=false;SBK.list=[];SBK.err='Gagal memuat daftar salinan. '+errText(e);redraw()})}
-  const doRestore=(d,label)=>ask('Pulihkan dari '+label+'?',`Berisi ${(d.guru||[]).length} ${G.toLowerCase()} dan ${(d.murid||[]).length} ${M.toLowerCase()}. Akun yang belum ada dibuat lagi beserta hasil belajarnya. Akun dengan username yang sudah ada dibiarkan, tidak ditimpa.`,'Pulihkan',async()=>{
+  const doRestore=(d,label)=>ask('Pulihkan dari '+label+'?',`Berisi ${(d.guru||[]).length} ${G.toLowerCase()} dan ${(d.murid||[]).length} ${M.toLowerCase()}. Akun baru dibuat lagi beserta hasil belajarnya. Username yang sudah ada tidak ditimpa.`,'Pulihkan',async()=>{
     try{const r=await api('cat_sa_restore',{p_token:TOKEN,p_data:d,p_group:null});STU.loaded=false;GP.d=null;OWN_LIST=[];toast(`Dipulihkan: ${r.guru} ${G.toLowerCase()}, ${r.murid} ${M.toLowerCase()}.${r.lewati?` ${r.lewati} dilewati (sudah ada atau tidak lengkap).`:''}`)}catch(e){err.replaceChildren(msg('err',errText(e)))}});
   const kl=kelasMode?sortBy(STU.subs||[],GP.sort,{name:g=>g.name}).map(g=>g.name):[];
   const down=async()=>{const b=$('#sb-go');busy(b,'Menyiapkan…');
@@ -3767,7 +3767,7 @@ function tabSaBackupSub(kelasMode){
     ...(SBK.list.length?SBK.list.map(b=>el('div',{class:'item ab-item'},el('div',{},el('b',{},F(b.t)),el('div',{class:'mut'},`${b.n_guru} ${G.toLowerCase()} · ${b.n_murid} ${M.toLowerCase()} · ${b.kb} KB`)),
       btn('Pulihkan',async()=>{try{const d=await api('cat_sa_auto_get',{p_token:TOKEN,p_slot:b.slot});doRestore(d,'salinan '+F(b.t))}catch(e){err.replaceChildren(msg('err',errText(e)))}},{class:'ab-restore'}))):[el('p',{class:'mut',id:'ab-none'},'Belum ada salinan otomatis.')]),
     btn('Buat salinan sekarang',async()=>{const ok=await autoBackup(true);toast(ok?'Salinan dibuat.':'Gagal membuat salinan.');SBK.list=null;redraw()},{id:'ab-now',style:'margin-top:1rem'}));
-  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Tiap Minggu pukul 00.00 (dini hari), cadangan baru dibuat begitu kamu membuka aplikasi. Salinan data kelompokmu disimpan otomatis (2 salinan terakhir). Pakai kalau ada data terhapus atau salah ubah.'),auto),
+  return [card('Cadangan otomatis (mingguan)',el('p',{class:'mut'},'Cadangan otomatis dibuat tiap Minggu pukul 00.00, saat kamu membuka aplikasi. Disimpan 2 salinan terakhir. Pakai kalau ada data terhapus atau salah ubah.'),auto),
     card(kelasMode?'Cadangkan '+P.toLowerCase()+' (unduh)':'Cadangkan manual (unduh)',el('p',{class:'mut'},`Berisi akun ${G.toLowerCase()}, akun ${M.toLowerCase()} beserta passwordnya, dan hasil belajar (tanpa isi soal). Simpan di tempat aman dan jangan dibagikan.`),
       kelasMode?sortSel('sb-sort',GP.sort,['pos','az','za'],v=>{GP.sort=v;redraw()}):null,
       kelasMode?select('sb-kelas',P,[['','Semua '+P.toLowerCase()],...kl.map(k=>[k,k])],SB.k||'',v=>{SB.k=v}):null,
@@ -3890,7 +3890,7 @@ async function onCall(fn,args={}){
 function onOverlay(html){let o=$('#onov');if(!o){o=el('div',{id:'onov',role:'alertdialog','aria-modal':'true'});document.body.append(o)}o.replaceChildren(el('div',{class:'onbox'},...html));return o}
 function onDown(){
   if(!ONR||ONR.down)return;ONR.down=true;
-  onOverlay([el('h2',{},'Tidak tersambung'),el('p',{},'Menunggu koneksi internet… Waktu ujian tetap berjalan di server. Jawaban akan dikirim begitu tersambung lagi.')]);
+  onOverlay([el('h2',{},'Tidak tersambung'),el('p',{},'Menunggu internet… Waktu ujian tetap berjalan. Jawaban dikirim begitu tersambung lagi.')]);
   ONR.retry=setInterval(async()=>{try{await api('cat_on_beat',{p_token:ONR.tok,p_ev:'beat',p_ms:0,p_net:true});onUp()}catch{}},2500);
 }
 function onUp(){if(!ONR||!ONR.down)return;ONR.down=false;clearInterval(ONR.retry);$('#onov')?.remove();onFlush();onSyncState()}
@@ -4109,7 +4109,7 @@ function onForm(pre,secs,ex){
   const pins=secs.map((s,i)=>field(pre+'pin'+i,`PIN ${secLabel(s)}`,{inputmode:'numeric',maxlength:6,placeholder:ex.id?'kosongkan = tidak diubah':'4 sampai 6 angka'}));
   const part1=el('div',{},el('div',{class:'grid g2'},code,title,open,close),el('p',{class:'mut'},'Peserta memasukkan PIN test pertama saat mulai, lalu PIN test berikutnya saat pindah test. PIN tidak bisa dilihat lagi setelah disimpan.'),el('div',{class:'grid g2'},pins));
   const part2=el('div',{},el('h2',{style:'margin-top:14px'},'Pengaturan'),f.node,
-    el('div',{class:'grid g2',style:'margin-top:12px'},nav,watch,lim,acc),kf?el('div',{style:'margin-top:12px'},kf.node,el('p',{class:'mut'},'Kalau kelas diisi, ujian ini otomatis khusus murid yang punya akun.')):null,el('p',{class:'mut'},'Batas keluar layar hanya dihitung saat peserta sedang mengerjakan soal. Di jeda antar test tidak dihitung. Pop-up atau notifikasi yang menutupi layar saat mengerjakan tetap terhitung, jadi 10 sampai 15 detik lebih aman untuk HP.'),el('h2',{style:'margin-top:14px'},'PIN tiap test'),
+    el('div',{class:'grid g2',style:'margin-top:12px'},nav,watch,lim,acc),kf?el('div',{style:'margin-top:12px'},kf.node,el('p',{class:'mut'},'Kalau kelas diisi, ujian ini otomatis khusus murid yang punya akun.')):null,el('p',{class:'mut'},'Batas keluar layar hanya dihitung saat peserta mengerjakan soal, tidak di jeda antar test. Notifikasi yang menutupi layar tetap terhitung, jadi 10 sampai 15 detik lebih aman untuk HP.'),el('h2',{style:'margin-top:14px'},'PIN tiap test'),
     );
   const node=el('div',{},part1,part2);
   const read=()=>{
@@ -4162,7 +4162,7 @@ function tabOnExams(){
       el('div',{class:'mut'},`Peserta: ${x.n_all} · berjalan ${x.n_run} · didiskualifikasi ${x.n_dq} · navigasi ${x.set.nav==='one'?'satu arah':'bebas'} · pengawasan ${x.set.watch?'aktif ('+x.set.limit+' dtk)':'nonaktif'}${SESS.role==='admin'?' · pembuat '+x.owner:''}`)),
       el('div',{class:'row'},btn('⚙️ Pengaturan',edit,{class:'rules'}),SESS.role==='owner'&&btn('🎯 Akses',()=>accessDialog('online',x.code),{class:'access'}),SESS.role==='owner'&&btn('🔗 Bagikan',()=>shareDialog('online',x.code),{class:'share'}),btn('📡 Pantau',()=>{LV.code=x.code;parentTab='onlive';shownKey='';redraw()},{class:'live'}),btn('📋 Hasil',()=>{RVO.code=x.code;parentTab='onres';shownKey='';redraw()},{class:'open'}),
         btn(x.active?'⏸ Tahan':'▶ Lanjutkan',()=>save(x,{active:!x.active}),{class:'tog'}),
-        btn('Hapus',()=>ask(`Hapus ujian ${x.code}?`,`Ujian beserta ${x.n_all} data peserta dan hasilnya dihapus dari server dan tidak bisa dikembalikan. Unduh CSV hasilnya dulu bila perlu.`,'Hapus',async()=>{try{await api('cat_on_delete',{p_token:TOKEN,p_id:x.id});ONX.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e)}}),{class:'red'})));
+        btn('Hapus',()=>ask(`Hapus ujian ${x.code}?`,`Ujian beserta ${x.n_all} data peserta dan hasilnya dihapus dan tidak bisa dikembalikan. Unduh CSV hasilnya dulu bila perlu.`,'Hapus',async()=>{try{await api('cat_on_delete',{p_token:TOKEN,p_id:x.id});ONX.loaded=false;ONRS.loaded=false;redraw()}catch(e){apiFail(e)}}),{class:'red'})));
     const save=async(x,patch,extra)=>{
       try{const res=await api('cat_on_save',{p_token:TOKEN,p_exam:{id:x.id,code:x.code,title:x.title,open_at:new Date(x.open).toISOString(),close_at:new Date(x.close).toISOString(),set:x.set,...patch},p_pins:extra||x.secs.map(()=>'')});
         if(!res.ok)return toast(errText({message:res.error}));ONX.loaded=false;redraw()}catch(e){apiFail(e)}
@@ -4234,7 +4234,7 @@ function tabOnLive(){
   }
   LV.timer=setInterval(()=>{if(!document.body.contains(out)||document.hidden){if(!document.body.contains(out))clearInterval(LV.timer);return}pull()},5000);
   pull();
-  return [card('Pantauan langsung',el('p',{class:'mut'},'Diperbarui otomatis tiap 5 detik. Peserta yang sudah selesai atau didiskualifikasi tetap tampil di bawah. Untuk memulihkan atau menambah waktu, buka menu Hasil Ujian Online.'),
+  return [card('Pantauan langsung',el('p',{class:'mut'},'Diperbarui otomatis tiap 5 detik. Peserta yang sudah selesai atau didiskualifikasi tampil di bawah. Untuk memulihkan atau menambah waktu, buka Hasil Ujian Online.'),
     el('label',{for:'lv-code'},'Kode ujian'),sel,el('div',{class:'row',style:'margin:8px 0'},btn('⟳ Muat sekarang',pull,{id:'lv-reload'}),stamp),out)];
 }
 /* ===== rumus matematika: tulis dengan tanda $ ... $ (sebaris) atau $$ ... $$ (baris sendiri), sintaks mirip LaTeX; ditampilkan dengan MathML bawaan peramban (tanpa internet) ===== */
