@@ -307,16 +307,30 @@ html[data-layout=land] .tiles.home{grid-template-columns:repeat(5,1fr)}
 .prnopt{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center;margin:.6rem 0}
 @media print{
  body.printing>*:not(#prnrep){display:none!important}
- body.printing #prnrep{display:block!important;padding:0;color:#000;background:#fff;font-size:11pt}
+ body.printing #prnrep{display:block!important;padding:12mm;color:#111;background:#fff;font-size:9pt;font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.3}
  body.printing{background:#fff!important}
- #prnrep h1{font-size:16pt;margin:0 0 4pt}#prnrep h2{font-size:12pt;margin:0 0 3pt}
- .prn-meta{font-size:9.5pt;color:#333;margin-bottom:3pt}
- .prn-t{width:100%;border-collapse:collapse;margin:8pt 0;font-size:9.5pt}
- .prn-t th,.prn-t td{border:1px solid #666;padding:3pt 5pt;text-align:left;vertical-align:top}
- .prn-t th{background:#e5e7eb}.prn-t tr{break-inside:avoid}
+ #prnrep.land{page:land}
+ .prn-top{border-bottom:1.5pt solid #1e3a8a;padding-bottom:4pt;margin-bottom:6pt}
+ .prn-app{font-size:7.5pt;letter-spacing:.06em;text-transform:uppercase;color:#1e3a8a;font-weight:700}
+ #prnrep h1{font-size:14pt;margin:1pt 0 2pt;color:#0f172a}
+ #prnrep h2{font-size:10pt;margin:9pt 0 2pt;color:#1e3a8a;break-after:avoid}
+ .prn-meta{font-size:8pt;color:#444;margin-bottom:1pt}
+ .prn-none{font-size:8.5pt!important;color:#666;margin:2pt 0 4pt}
+ .prn-t{width:100%;border-collapse:collapse;margin:3pt 0 6pt;font-size:8pt}
+ body.printing #prnrep,body.printing #prnrep p,body.printing #prnrep td,body.printing #prnrep th{font-size:8.5pt!important}
+ .prn-t th,.prn-t td{border:.5pt solid #9ca3af;padding:2pt 4pt;text-align:left;vertical-align:top}
+ .prn-t th{background:#e0e7ff;color:#1e293b;font-weight:700;vertical-align:middle}
+ .prn-t tbody tr:nth-child(even) td{background:#f8fafc}
+ .prn-t thead{display:table-header-group}
+ .prn-t tr{break-inside:avoid}
+ .prn-t .c{text-align:center}.prn-t .nw{white-space:nowrap}
+ .prn-page{break-after:page}.prn-page:last-child{break-after:auto}
+ .prn-sign{display:flex;justify-content:space-between;margin-top:22pt;font-size:9pt;break-inside:avoid}
+ .prn-sign>div{width:45%}.prn-line{display:inline-block;width:100%;border-bottom:.5pt solid #333;margin-top:30pt}
  .prn-det{break-before:page}
 }
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:0}
+@page land{size:A4 landscape;margin:0}
 
 #takebar{position:fixed;left:0;right:0;bottom:0;z-index:300;background:#7c2d12;color:#fff;display:flex;gap:.8rem;align-items:center;justify-content:space-between;padding:.5rem .9rem;font-weight:600}
 #takebar button{background:#fff;color:#7c2d12;border:0;border-radius:8px;padding:.4rem .8rem;font-weight:700}
@@ -2351,19 +2365,15 @@ function printReport(cfg,rows,o){
   const sc=rows.map(r=>+r.score||0),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0;
   const who=SESS?.p?.nick||SESS?.p?.name||'';
   const stt=r=>r.st==='dq'?'Diskualifikasi':r.st==='done'?'Selesai':r.st?'Berjalan':'Selesai';
-  const head=el('div',{},el('h1',{},cfg.title||'Laporan Hasil Ujian'),
+  const head=el('div',{class:'prn-top'},el('div',{class:'prn-app'},'Computerized Adaptive Testing (CAT)'),el('h1',{},cfg.title||'Laporan Hasil Ujian'),
     el('div',{class:'prn-meta'},`Dicetak ${now()}${who?' oleh '+who:''} · ${rows.length} peserta${o.code?' · Kode '+o.code:''}${o.regOnly?' · hanya anak terdaftar':''}`),
     sc.length?el('div',{class:'prn-meta'},`Rata-rata ${fmt(round(avg))} · Tertinggi ${fmt(Math.max(...sc))} · Terendah ${fmt(Math.min(...sc))}`):null);
-  const tbl=el('table',{class:'prn-t'},el('tr',{},['No','Nama','No. Absen','Sekolah / Universitas / Institusi','Kode','Tanggal','Benar','Salah','Kosong','Nilai','Keterangan'].map(h=>el('th',{},h))),
-    ...rows.map((r,i)=>el('tr',{},[i+1,r.name,r.no||'-',r.school||'-',r.code,tgl(r.taken)+' '+jam(r.taken).slice(0,5),r.d?.right??'',r.d?.wrong??'',r.d?.blank??'',fmt(r.score),[r.owner?'Akun: '+r.owner:'',r.st?stt(r):'',by(r.d||{})].filter(Boolean).join(' · ')].map(v=>el('td',{},String(v))))));
+  const tbl=prnTable(['No','Nama','No. Absen','Sekolah / Universitas / Institusi','Kode','Tanggal','Benar','Salah','Kosong','Nilai','Keterangan'],rows.map((r,i)=>[i+1,r.name,r.no||'-',r.school||'-',r.code,tgl(r.taken)+' '+jam(r.taken).slice(0,5),r.d?.right??'',r.d?.wrong??'',r.d?.blank??'',fmt(r.score),[r.owner?'Akun: '+r.owner:'',r.st?stt(r):'',by(r.d||{})].filter(Boolean).join(' · ')]));
   const det=o.detail?rows.map(r=>el('div',{class:'prn-det'},el('h2',{},`${r.name} · No. ${r.no||'-'} · ${r.school||'-'} · Nilai ${fmt(r.score)}`),
     el('div',{class:'prn-meta'},`Kode ${r.code} · ${tgl(r.taken)} ${jam(r.taken)} · Benar ${r.d?.right??0}, Salah ${r.d?.wrong??0}, Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}`),
-    (r.d?.items||[]).length?el('table',{class:'prn-t'},el('tr',{},['Soal','Jawaban','Kunci','Hasil'].map(h=>el('th',{},h))),...r.d.items.map(x=>el('tr',{},[`${itLab(x)} ${x.n}`,x.a||'(kosong)',x.k,x.ok?'Benar':'Salah'].map(v=>el('td',{},String(v)))))):null)):[];
+    (r.d?.items||[]).length?prnTable(['Soal','Jawaban','Kunci','Hasil'],r.d.items.map(x=>[`${itLab(x)} ${x.n}`,x.a||'(kosong)',x.k,x.ok?'Benar':'Salah'])):null)):[];
   const box=el('div',{id:'prnrep'},head,tbl,...det);
-  document.body.append(box);document.body.classList.add('printing');
-  const done=()=>{document.body.classList.remove('printing');box.remove();removeEventListener('afterprint',done)};
-  addEventListener('afterprint',done);
-  setTimeout(()=>print(),50);
+  prnStart(box,true);
 }
 function resultsPanel(cfg,vs){
   const box=el('div'),listBox=el('div');
@@ -3059,13 +3069,27 @@ function csvSave(name,head,rows){
   const c=v=>{v=String(v??'');if(/^[=+@]/.test(v)||/^-[^\d\s]/.test(v))v="'"+v;return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   save(name+'_'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+[head,...rows].map(r=>r.map(c).join(';')).join('\r\n'));
 }
-function printTables(title,meta,secs){
-  document.getElementById('prnrep')?.remove();
-  const box=el('div',{id:'prnrep'},el('h1',{},title),el('div',{class:'prn-meta'},meta),
-    ...secs.flatMap(s=>[el('h2',{},s.h),s.rows.length?el('table',{class:'prn-t'},el('tr',{},s.head.map(h=>el('th',{},h))),...s.rows.map(r=>el('tr',{},r.map(v=>el('td',{},String(v??'')))))):el('p',{},'Belum ada.')]));
+/* tabel cetak: nama/tanggal satu baris, angka rata tengah */
+function prnTable(head,rows,cls){
+  rows=rows.map(r=>r.map(v=>String(v??'')));
+  const num=head.map((h,i)=>rows.length&&rows.every(r=>/^[\d.,%\-\s]*$/.test(r[i]))&&rows.some(r=>/\d/.test(r[i]))),
+    nw=head.map(h=>/^(nama|tanggal|murid|anak|peringkat|no\.?|kode)$/i.test(h)||/^(nama|tanggal)\b/i.test(h));
+  const cl=i=>(num[i]?'c ':'')+(nw[i]?'nw':'');
+  return el('table',{class:'prn-t '+(cls||'')},el('thead',{},el('tr',{},head.map((h,i)=>el('th',{class:cl(i)},h)))),
+    el('tbody',{},rows.map(r=>el('tr',{},r.map((v,i)=>el('td',{class:cl(i)},v))))))}
+const prnStart=(box,wide)=>{
+  if(wide)box.classList.add('land');
   document.body.append(box);document.body.classList.add('printing');
   const done=()=>{document.body.classList.remove('printing');box.remove();removeEventListener('afterprint',done)};
-  addEventListener('afterprint',done);setTimeout(()=>print(),50);
+  addEventListener('afterprint',done);setTimeout(()=>print(),50)};
+const prnHead=(title,meta)=>el('div',{class:'prn-top'},el('div',{class:'prn-app'},'Computerized Adaptive Testing (CAT)'),el('h1',{},title),el('div',{class:'prn-meta'},meta));
+
+function printTables(title,meta,secs){
+  document.getElementById('prnrep')?.remove();
+  const wide=secs.some(s=>s.head.length>=9);
+  const box=el('div',{id:'prnrep'},prnHead(title,meta),
+    ...secs.flatMap(s=>[el('h2',{},s.h),s.rows.length?prnTable(s.head,s.rows):el('p',{class:'prn-none'},'Belum ada.')]));
+  prnStart(box,wide);
 }
 
 /* laporan perkembangan per murid */
@@ -3073,18 +3097,16 @@ const LM={sid:'',kind:'all',kelas:'',note:''};
 /* rekap untuk orang tua / wali: satu halaman per anak */
 function printRekap(items,note){
   document.getElementById('prnrep')?.remove();
-  const pt=(h,rows)=>el('table',{class:'prn-t'},el('tr',{},h.map(x=>el('th',{},x))),...rows.map(r=>el('tr',{},r.map(v=>el('td',{},String(v??'')))))),owner=SESS.p?.nick||'',avgOf=a=>a.length?fmt(round(a.reduce((t,r)=>t+(+r.score||0),0)/a.length)):'-',maxOf=a=>a.length?fmt(Math.max(...a.map(r=>+r.score||0))):'-';
-  const box=el('div',{id:'prnrep'},...items.map(({s,secs,stat})=>el('div',{style:'page-break-after:always'},
-    el('h1',{},'Rekap Perkembangan Belajar'),el('div',{class:'prn-meta'},`Untuk orang tua / wali · Dicetak ${now()}`),
+  const pt=(h,rows)=>prnTable(h,rows),owner=SESS.p?.nick||'',avgOf=a=>a.length?fmt(round(a.reduce((t,r)=>t+(+r.score||0),0)/a.length)):'-',maxOf=a=>a.length?fmt(Math.max(...a.map(r=>+r.score||0))):'-';
+  const box=el('div',{id:'prnrep'},...items.map(({s,secs,stat})=>el('div',{class:'prn-page'},
+    prnHead('Rekap Perkembangan Belajar',`Untuk orang tua / wali · Dicetak ${now()}`),
     pt(['Nama',KT().P,'Sekolah'],[[s.full,grpNames(s.subs)||'-',s.school||'-']]),
     el('h2',{},'Ringkasan'),
     pt(['Belajar','Latihan','Ulangan','Rata-rata ulangan','Nilai tertinggi ulangan','Ujian','Rata-rata ujian'],[[stat.b,stat.l,stat.u.length,avgOf(stat.u),maxOf(stat.u),stat.uj.length,avgOf(stat.uj)]]),
-    ...secs.filter(x=>x.rows.length).flatMap(x=>[el('h2',{},x.h),el('table',{class:'prn-t'},el('tr',{},x.head.map(h=>el('th',{},h))),...x.rows.slice(0,40).map(r=>el('tr',{},r.map(v=>el('td',{},String(v??''))))))]),
+    ...secs.filter(x=>x.rows.length).flatMap(x=>[el('h2',{},x.h),prnTable(x.head,x.rows.slice(0,40))]),
     note?el('div',{},el('h2',{},'Catatan'),el('p',{},note)):null,
-    el('p',{style:'margin-top:36pt'},`Guru / Orang Tua / Dosen: ${owner}`),el('p',{style:'margin-top:30pt'},'Tanda tangan: ______________________'))));
-  document.body.append(box);document.body.classList.add('printing');
-  const done=()=>{document.body.classList.remove('printing');box.remove();removeEventListener('afterprint',done)};
-  addEventListener('afterprint',done);setTimeout(()=>print(),50);
+    el('div',{class:'prn-sign'},el('div',{},`Dibuat oleh`,el('br'),el('b',{},owner)),el('div',{},'Tanda tangan',el('br'),el('span',{class:'prn-line'}))))));
+  prnStart(box,false);
 }
 function tabLapMurid(){
   if(!STU.loaded){if(!STU.loading){STU.loading=true;loadStu().finally(()=>STU.loading=false)}return [card('',el('p',{class:'mut'},STU.err||'Memuat daftar murid…'))]}
