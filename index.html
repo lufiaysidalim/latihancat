@@ -863,7 +863,7 @@ function start(mode,picked){
     isStu()&&msg('good','Kamu masuk sebagai '+stuName()+'. Hasil tersimpan di akunmu dan dilaporkan ke '+(SESS.p.owner_nick||'gurumu')+'.'),
     card('Data Peserta',el('div',{class:'grid peserta'},...[field('name','Nama',pre('name')),field('no','No. Absen',pre('no')),field('school','Sekolah / Universitas / Institusi',pre('school')),!isStu()&&passOn()&&field('pass',mode==='ujian'?'Password (kosongkan untuk ujian umum)':'Password',{type:'password'})].filter(Boolean))),
     mode!=='ujian'&&isStu()&&paketCard(mode,show),
-    mode==='ujian'?card('Kode Ujian',field('code','Masukkan kode ujian',{autocapitalize:'characters'})):card('File Soal',el('label',{for:'file'},'Upload file Excel (.xlsx)'),el('input',{type:'file',id:'file',accept:'.xlsx,.xlsm',onchange:e=>load(e.target.files[0])}),status,
+    mode==='ujian'?card('Kode Ujian',field('code','Masukkan kode ujian',{autocapitalize:'none',autocorrect:'off',spellcheck:'false'})):card('File Soal',el('label',{for:'file'},'Upload file Excel (.xlsx)'),el('input',{type:'file',id:'file',accept:'.xlsx,.xlsm',onchange:e=>load(e.target.files[0])}),status,
       el('div',{class:'row',style:'margin-top:12px'},
         btn('📚 Pilih dari Soal Tersimpan',()=>pickDialog(b=>show({...b,errors:[],warns:[]})),{id:'pick'}),
         btn('Coba Contoh Soal',()=>show(parseBook(readXlsx(b64(TEMPLATE_B64).buffer))),{id:'demo'}),
@@ -2632,7 +2632,8 @@ async function accessDialog(kind,code){
   };
   m.replaceChildren(el('div',{class:'card',role:'dialog','aria-modal':'true'},el('h2',{},'Akses soal: '+code),
     el('p',{class:'mut'},'Pilih siapa yang bisa memakai kode ini. Kalau tidak ada yang dicentang, tidak ada murid yang bisa memakainya. Hasilnya masuk ke kamu. Untuk membagikan hasil ke akun lain, pakai tombol Bagikan.'),
-    ...(gps.length?[el('b',{},'Per grup'),...gps.map(g=>ck('grup',g.id,g.name+' ('+g.n+' murid)'))]:[el('p',{class:'mut'},'Belum ada grup.')]),
+    el('b',{},'Semua '+KT().M.toLowerCase()),ck('own','','Semua '+KT().M.toLowerCase()+' milikku (termasuk yang belum punya '+KT().P.toLowerCase()+')'),
+    ...(gps.length?[el('b',{},'Per '+KT().P.toLowerCase()),...gps.map(g=>ck('grup',g.id,g.name+' ('+g.n+' murid)'))]:[el('p',{class:'mut'},'Belum ada grup.')]),
     err,el('div',{class:'row',style:'margin-top:10px'},btn('Batal',()=>m.hidden=true),btn('Simpan',go,{class:'pri',id:'ac-save'}))));
   m.hidden=false;
 }
@@ -3329,7 +3330,7 @@ function paketForm(p){
     if(p)DB.paket=DB.paket.map(x=>x.code===p.code?rec:x);else DB.paket.unshift(rec);
     const b=$('#pk-save');busy(b,'Menyimpan…');await put('paket');idle_(b);PK.edit=null;redraw();toast('Paket disimpan.');
   };
-  return [card(p?'Ubah paket':'Paket baru',el('div',{class:'grid'},field('pk-code','Kode untuk murid',{value:p?.code||'',autocapitalize:'characters',readonly:!!p}),field('pk-title','Judul (opsional)',{value:p?.title||''})),
+  return [card(p?'Ubah paket':'Paket baru',el('div',{class:'grid'},field('pk-code','Kode untuk murid',{value:p?.code||'',autocapitalize:'none',autocorrect:'off',spellcheck:'false',readonly:!!p}),field('pk-title','Judul (opsional)',{value:p?.title||''})),
     el('label',{for:'pk-file'},p?'Ganti file Excel (opsional)':'File Excel (.xlsx)'),el('input',{type:'file',id:'pk-file',accept:'.xlsx,.xlsm',onchange:e=>load(e.target.files[0])}),status,
     el('h3',{},'Bagian yang boleh dipakai murid'),
     ...PKMODES.map(([k,l])=>el('label',{class:'chk',style:'display:block;padding:.3rem 0'},el('input',{type:'checkbox',id:'pk-m-'+k,checked:!!cur[k]}),' '+l)),
@@ -3343,14 +3344,14 @@ function paketCard(mode,show){
     const code=$('#pk-code').value.trim();if(!code)return out.replaceChildren(msg('err','Isi kodenya dulu.'));
     out.replaceChildren(msg('warn','Mencari…'));
     let r;try{r=await api('cat_student_find_paket',{p_token:TOKEN,p_code:code})}catch(e){return out.replaceChildren(msg('err',errText(e)))}
-    if(!r.found)return out.replaceChildren(msg('err',r.hold?`Kode ini sedang ditahan oleh ${teacher}. Coba lagi nanti.`:r.kelas?'Kode ini khusus untuk kelas lain.':`Kode tidak ditemukan. Tanyakan kepada ${teacher}.`));
+    if(!r.found)return out.replaceChildren(msg('err',r.hold?`Kode ini sedang ditahan oleh ${teacher}. Coba lagi nanti.`:r.kelas?'Kode ini khusus untuk kelas lain.':`Kode tidak ditemukan, atau belum dibuka untuk akunmu. Tanyakan kepada ${teacher}.`));
     const pk=r.paket;
     if(!pk.modes?.[mode])return out.replaceChildren(msg('err',`Kode ini tidak untuk ${{materi:'Belajar',belajar:'Latihan',ulangan:'Ulangan'}[mode]}. Yang tersedia: ${modeText(pk.modes)}.`));
     const b={sections:pk.sections||[],lessons:pk.lessons||[],lessonMeta:pk.lessonMeta||[],errors:[],warns:[]};
     show(b,' · dari kode '+pk.code);PK.cur={code:pk.code,modes:pk.modes,set:pk.set||null,use:mode};out.replaceChildren();
   };
   return card('Kode dari '+teacher,el('p',{class:'mut'},'Punya kode belajar, latihan, atau ulangan dari gurumu? Isi di sini. Atau upload materimu sendiri di bawah.'),
-    el('div',{class:'row inl'},field('pk-code','Kode',{autocapitalize:'characters'}),btn('Pakai kode',use,{class:'pri',id:'pk-use'})),out);
+    el('div',{class:'row inl'},field('pk-code','Kode',{autocapitalize:'none',autocorrect:'off',spellcheck:'false'}),btn('Pakai kode',use,{class:'pri',id:'pk-use'})),out);
 }
 
 /* laporan ulangan semua murid */
@@ -3987,7 +3988,7 @@ function onlinePage(){
   const pv=k=>isStu()?{value:{name:stuName(),no:SESS.p.sno||'-',school:SESS.p.school||'-'}[k],readonly:true}:{value:prefs[k]||(k==='name'&&canSave?SESS.p?.full||'':'')};
   page('Ujian Online',saved&&resume,    isStu()&&msg('good','Kamu masuk sebagai '+stuName()+'.'),
     card('Data Peserta',el('div',{class:'grid peserta'},field('on-name','Nama',pv('name')),field('on-no','No. Absen',pv('no')),field('on-school','Sekolah / Universitas / Institusi',pv('school')))),
-    card('Kode Ujian',field('on-code','Masukkan kode ujian',{autocapitalize:'characters'})),el('p',{},btn('Cek Kode',check,{class:'pri',id:'on-check',style:'width:100%'})),out);
+    card('Kode Ujian',field('on-code','Masukkan kode ujian',{autocapitalize:'none',autocorrect:'off',spellcheck:'false'})),el('p',{},btn('Cek Kode',check,{class:'pri',id:'on-check',style:'width:100%'})),out);
   const ci=$('#on-code');ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};
 }
 async function onBegin(token,st){
@@ -4222,7 +4223,7 @@ const onState=x=>{const n=Date.now()+ONX.off;return !x.active?'Ditahan':n<x.open
 /* form pengaturan: dipakai untuk ujian baru dan mengubah ujian */
 function onForm(pre,secs,ex){
   const set=examSet({set:ex.set||{}}),f=examForm(pre+'f-',secs,set);
-  const code=field(pre+'code','Kode ujian',{value:ex.code||'',autocapitalize:'characters'}),title=field(pre+'title','Judul ujian (opsional)',{value:ex.title||''});
+  const code=field(pre+'code','Kode ujian',{value:ex.code||'',autocapitalize:'none',autocorrect:'off',spellcheck:'false'}),title=field(pre+'title','Judul ujian (opsional)',{value:ex.title||''});
   const t0=ex.open||Date.now()+36e5,t1=ex.close||Date.now()+36e5*3;
   const open=el('div',{},el('label',{for:pre+'open'},'Dibuka (tanggal & jam)'),el('input',{type:'datetime-local',id:pre+'open',value:dtLocal(t0)}));
   const close=el('div',{},el('label',{for:pre+'close'},'Ditutup (tanggal & jam)'),el('input',{type:'datetime-local',id:pre+'close',value:dtLocal(t1)}));
