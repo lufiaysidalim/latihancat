@@ -581,7 +581,7 @@ function parseBook(sheets){
 
 /* ---------- penilaian ---------- */
 const NUM=/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/;
-function norm(s){return String(s).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ').replace(/(\d),(?=\d)/g,'$1.').replace(/[.!]+$/,'')}
+function norm(s){return String(s).normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g,'').toLowerCase().trim().replace(/\s+/g,' ').replace(/(\d),(?=\d)/g,'$1.').replace(/^["'“”‘’]+|[.!?,;:"'“”‘’]+$/g,'').trim()}
 function same(a,key){let x=norm(a),y=norm(key);if(y.endsWith('%')){y=y.slice(0,-1).trim();x=x.replace(/\s*%$/,'')}
   const u=x.replace(/\s/g,''),v=y.replace(/\s/g,'');return NUM.test(u)&&NUM.test(v)?Math.abs(parseFloat(u.replace(',','.'))-parseFloat(v.replace(',','.')))<1e-9:x===y}
 const sk=x=>x.sid||x.type, secLabel=x=>x.name||x.sname||TYPE[x.type];
@@ -4600,7 +4600,7 @@ Pengguna melampirkan file materi bersama prompt ini. Kerjakan berurutan:
 3. Semua soal, isi materi Belajar, contoh soal, dan pembahasan HARUS bersumber dari isi file. Jangan menambah fakta di luar file dan jangan mengubah istilah, angka, atau rumus yang tertulis di file.
 4. Jika ada bagian file yang tidak terbaca, kosong, atau berupa gambar tanpa teks, sebutkan di laporan akhir dan jangan mengarang isinya.
 5. Isi kolom T dengan judul bab atau subbab sesuai file.
-${sum?'6. RANGKUM materi file per bab atau subbab. Rangkuman itu menjadi isi MATERI di sheet Belajar (kolom U), bukan sekadar contoh soal.\n':''}${svg?'7. Buat gambar SVG dari acuan gambar, diagram, grafik, tabel, dan skema yang ada di file. Gambar itu menjadi gambar MATERI di sheet Belajar (kolom V).\n':''}`:''}
+${sum?'6. RANGKUM SECARA DETAIL materi file per bab atau subbab, bukan sekadar menyingkat: jelaskan lengkap semua konsep, definisi, rumus, langkah, contoh, dan istilah penting. Rangkuman itu menjadi isi MATERI di sheet Belajar (kolom U), bukan sekadar contoh soal.\n':''}${svg?'7. Buat gambar SVG dari acuan gambar, diagram, grafik, tabel, dan skema yang ada di file. Gambar itu menjadi gambar MATERI di sheet Belajar (kolom V).\n':''}`:''}
 STRUKTUR FILE
 Tepat ${nSheet} sheet bernama ${sheetNames} (dalam urutan itu). Nama sheet harus persis dan berbeda satu sama lain. Tidak ada sheet lain, jangan membuat sheet untuk tipe soal yang tidak tercantum.
 
@@ -4648,7 +4648,7 @@ Mulai baris 2. Kolom A sampai T sama seperti sheet soal, 3 baris contoh per mate
 - P dan Q (pembahasan singkat dan detail) WAJIB diisi di ketiga contoh, termasuk Benar/Salah, karena langsung ditampilkan.
 - T = judul materi (pendek, sama pada ketiga baris contoh dalam satu materi).
 - W = kode materi, WAJIB di setiap baris contoh: W1 untuk materi 1, W2 untuk materi 2, dst.
-- U = isi MATERI, satu materi per sel: U2 = materi 1, U3 = materi 2, U4 = materi 3, dst (sebanyak ${Mtxt}; sel U tidak harus sebaris dengan baris contoh). Isi materi: penjelasan konsep dengan bahasa sederhana sesuai kelas, definisi, rumus atau aturan, 1 sampai 2 contoh yang dikerjakan langkah demi langkah, dan peringatan kesalahan umum. ${sum?'ISI MATERI ADALAH RANGKUMAN dari file terlampir untuk bab atau subbab itu, sangat setia pada isi file (istilah, angka, rumus, dan urutannya sama). Susun padat dan runtut: poin-poin penting, definisi, rumus atau aturan, contoh dari file, dan kata kunci yang harus dihafal. Tidak ada bagian penting file yang terlewat. Panjang menyesuaikan isi bab, boleh 150 sampai 500 kata, pakai baris baru dan poin bernomor di dalam sel agar mudah dibaca anak. Jangan menambah fakta di luar file.':'100 sampai 250 kata, beberapa paragraf (baris baru di dalam sel).'}
+- U = isi MATERI, satu materi per sel: U2 = materi 1, U3 = materi 2, U4 = materi 3, dst (sebanyak ${Mtxt}; sel U tidak harus sebaris dengan baris contoh). Isi materi: penjelasan konsep dengan bahasa sederhana sesuai kelas, definisi, rumus atau aturan, 1 sampai 2 contoh yang dikerjakan langkah demi langkah, dan peringatan kesalahan umum. ${sum?'ISI MATERI ADALAH RANGKUMAN DETAIL dari file terlampir untuk bab atau subbab itu, sangat setia pada isi file (istilah, angka, rumus, dan urutannya sama). Jangan sekadar menyingkat: uraikan lengkap dan runtut, mencakup semua poin penting, definisi, penjelasan konsep, rumus atau aturan beserta alasannya, contoh dari file beserta langkah penyelesaiannya, dan kata kunci yang harus dihafal. Tidak ada bagian file yang terlewat. Panjang menyesuaikan isi bab, boleh 300 sampai 800 kata, pakai baris baru dan poin bernomor di dalam sel agar mudah dibaca anak. Jangan menambah fakta di luar file.':'100 sampai 250 kata, beberapa paragraf (baris baru di dalam sel).'}
 ${svg?'- V = SVG gambar materi, WAJIB dibuat untuk setiap materi yang di file-nya punya gambar, diagram, grafik, tabel, bagan, peta, atau skema, ditulis sebaris dengan teks materinya di kolom U. Gambar ulang acuan itu sebagai SVG yang setia pada file (bentuk, label, angka, dan urutan sama) dan gambarkan isinya dengan jelas. Bila satu materi punya beberapa gambar penting, gabungkan jadi satu SVG yang rapi, atau pilih yang paling menjelaskan materi. Foto yang tidak bisa digambar ulang diganti diagram sederhana yang menjelaskan hal yang sama. Kosongkan V hanya bila materi itu memang tidak punya acuan gambar. Aturan SVG ada di bagian GAMBAR SVG.':'- V = SVG gambar materi (opsional), ditulis sebaris dengan teks materinya di kolom U.'}
 ${topics.length?'- Judul materi di kolom T, urut seperti U2, U3, dst: '+topics.map((t,i)=>(i+1)+') '+t).join('; ')+'.\n':''}- Contoh soal belajar harus BERBEDA dari soal di sheet soal lainnya, tingkat mudah sampai sedang, dan sesuai isi materinya.
 `:''}
@@ -4822,8 +4822,8 @@ function promptCard(){
     el('div',{class:'row',style:'margin-top:8px;align-items:end'},el('div',{},el('label',{for:'pf-addtype'},'Tipe soal'),addSel),addBtn),
     el('div',{class:'pf-box',style:'margin-top:12px'},el('label',{for:'pf-bel'},'Sheet Belajar (opsional)'),sBel,
       el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cUp,'Soal dibuat dari file materi yang saya lampirkan'),
-      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSum,'Rangkum materi yang saya lampirkan'),
-      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSvg,'Buat gambar format SVG dari acuan materi')),
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSum,'Rangkum secara detail dari materi yang saya lampirkan'),
+      el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSvg,'Buat gambar format SVG dari acuan materi yang saya lampirkan')),
     el('div',{style:'margin-top:12px'},el('label',{for:'pf-note'},'Catatan tambahan (opsional)'),tNote,el('p',{class:'mut',style:'margin-top:4px'},'Penekanan atau permintaan khusus untuk AI. Akan dimasukkan ke dalam prompt.')),
     el('div',{class:'ai-actions'},b,btn('⬇ Template Excel',()=>{const lv=sLevel.value;save('Template_Soal_CAT.xlsx',tplFor({level:lv,grade:lv==='Umum'?'-':sGrade.value,subject:sSubj.value==='__other'?(other.value.trim()||'Umum'):sSubj.value}))},{id:'ai-template'})),
     el('p',{class:'mut'},'Template mengikuti Jenjang, Kelas, dan Mata pelajaran di atas (baris 1). Isi contoh soalnya tetap Matematika sebagai acuan susunan kolom. Lampirkan juga ke AI.'),
