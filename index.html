@@ -688,7 +688,9 @@ const byType=a=>a;
 const btn=(label,onclick,attrs={})=>el('button',{type:'button',...attrs,onclick},label);
 const card=(title,...kids)=>el('div',{class:'card'},title&&el('h2',{},title),...kids);
 const table=(head,rows)=>el('div',{class:'tbl'},el('table',{},el('tr',{},head.map(t=>el('th',{},t))),rows.map(r=>el('tr',{},r.map(v=>el('td',{},v))))));
-const msg=(cls,text)=>el('div',{class:'msg '+cls},text);
+const msg=(cls,...kids)=>el('div',{class:'msg '+cls},...kids);
+/* teks dari file soal (isi soal, pilihan, kunci, materi): tidak boleh ikut diganti istilah akun */
+const raw=t=>el('span',{class:'raw'},t);
 const EYE_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 /* satu ikon mata saja: mata biasa = password tersembunyi, mata dicoret = password terlihat */
@@ -1092,7 +1094,7 @@ function qbody(q,answers,sol){
 }
 function answerInput(q,value,onPick,locked){
   if(q.type==='is')return el('div',{},el('label',{for:'short'},'Tulis jawabanmu:'),el('input',{type:'text',id:'short',autocomplete:'off',value:value??'',disabled:locked,oninput:e=>onPick(e.target.value,false)}));
-  return el('div',{},q.options.map((o,k)=>btn([el('b',{},LET[k]),o.text&&el('span',{},o.text),o.img&&el('img',{src:o.img,alt:'gambar pilihan '+LET[k]})].filter(Boolean),()=>onPick(o.id,true),
+  return el('div',{},q.options.map((o,k)=>btn([el('b',{},LET[k]),o.text&&raw(o.text),o.img&&el('img',{src:o.img,alt:'gambar pilihan '+LET[k]})].filter(Boolean),()=>onPick(o.id,true),
     {class:'opt'+(value===o.id?' sel':''),'aria-pressed':String(value===o.id),disabled:locked})));
 }
 function draw(){
@@ -1155,7 +1157,7 @@ function topicStats(items){
   for(const {q,a} of items){if(!q.topic)continue;const k=low(q.topic),t=map.get(k)||{name:q.topic,n:0,right:0};t.n++;if(correct(q,a))t.right++;map.set(k,t)}
   return [...map.values()].map(t=>({...t,pct:Math.round(t.right/t.n*100)})).sort((a,b)=>a.pct-b.pct);
 }
-const topicTable=(stats,min)=>table(['Materi','Benar','Persen','Keterangan'],stats.map(t=>[t.name,`${t.right}/${t.n}`,t.pct+'%',el('b',{style:`color:var(${t.pct>=min?'--ok':'--no'})`},t.pct>=min?'Sudah baik':'Perlu latihan')]));
+const topicTable=(stats,min)=>table(['Materi','Benar','Persen','Keterangan'],stats.map(t=>[raw(t.name),`${t.right}/${t.n}`,t.pct+'%',el('b',{style:`color:var(${t.pct>=min?'--ok':'--no'})`},t.pct>=min?'Sudah baik':'Perlu latihan')]));
 
 /* ---------- daftar soal salah ---------- */
 /* tiap catatan: [sumber, benar(1/0), asal(1 = dari ulangan/belajar)] */
@@ -1210,7 +1212,7 @@ function lessonIntro(){
   app.replaceChildren(header(L.who.name,'Belajar'));
   m.replaceChildren(el('div',{class:'card pop',role:'dialog','aria-modal':'true'},
     el('div',{class:'mut'},`Materi ${L.m+1} dari ${n}`),el('h2',{},'MATERI '+(L.m+1)),
-    el('p',{class:'mut'},'Tentang'),el('div',{class:'big',id:'lesson-title'},les.title),
+    el('p',{class:'mut'},'Tentang'),el('div',{class:'big raw',id:'lesson-title'},les.title),
     el('p',{class:'mut'},les.items.length?`Baca materinya, lalu kerjakan ${les.items.length} contoh soal.`:'Baca materinya dengan teliti.'),
     el('div',{class:'row',style:'justify-content:center'},
       btn('Batal',()=>{if(L.m===0)return goto('home');m.hidden=true;lessonDone(true)},{id:'cancel'}),
@@ -1221,7 +1223,7 @@ const lessonSolution=(q,ok,direct)=>{
   const key=q.type==='is'?q.keys.join(' / '):q.options.map((o,k)=>o.id===q.key?`${LET[k]}. ${o.text}`:'').join('');
   const short=q.explain||q.explainImg,det=q.detail||q.detailImg;
   return el('div',{id:'solution'},
-    direct?msg('good','✔ Jawaban yang benar: '+key):msg(ok?'good':'err',ok?'✔ Benar! Hebat. Jawabannya: '+key:'✘ Belum tepat. Jawaban yang benar: '+key),
+    direct?msg('good','✔ Jawaban yang benar: ',raw(key)):msg(ok?'good':'err',ok?'✔ Benar! Hebat. Jawabannya: ':'✘ Belum tepat. Jawaban yang benar: ',raw(key)),
     short&&el('div',{class:'msg warn short'},el('b',{},'💡 Pembahasan singkat'),q.explain&&el('div',{},q.explain),q.explainImg&&el('img',{class:'fig',src:q.explainImg,alt:'gambar pembahasan singkat'})),
     det&&el('div',{class:'msg detail'},el('b',{},'📘 Pembahasan detail'),q.detail&&el('div',{},q.detail),q.detailImg&&el('img',{class:'fig',src:q.detailImg,alt:'gambar pembahasan detail'})),
     !short&&!det&&msg('warn','Contoh soal ini belum punya pembahasan.'));
@@ -1284,8 +1286,8 @@ function explanation(q,ok){
 }
 function solution(q,ok){
   const key=q.type==='is'?q.keys.join(' / '):q.options.map((o,k)=>o.id===q.key?`${LET[k]}. ${o.text}`:'').join('');
-  return el('div',{id:'solution'},msg(ok?'good':'err',ok?'✔ Benar! Hebat.':'✘ Belum tepat. Jawaban yang benar: '+key),
-    q.topic&&el('div',{class:'mut'},'Materi: '+q.topic),explanation(q,ok));
+  return el('div',{id:'solution'},msg(ok?'good':'err',ok?'✔ Benar! Hebat.':['✘ Belum tepat. Jawaban yang benar: ',raw(key)]),
+    q.topic&&el('div',{class:'mut'},'Materi: ',raw(q.topic)),explanation(q,ok));
 }
 function practice(){
   const i=P.i,q=P.qs[i],done=P.done[i],ok=done&&correct(q,P.ans[i]),last=i===P.qs.length-1;
@@ -1311,8 +1313,9 @@ function advice(rec,r){
   out.push(s>=85?'Hebat! Pemahamanmu sudah sangat baik.':s>=rec.kkm.all?'Bagus, sudah mencapai target. Perbaiki soal yang masih keliru.':s>=50?'Sudah cukup berusaha. Pelajari lagi soal yang salah, lalu coba ulang.':'Jangan menyerah. Pelajari materinya pelan-pelan bersama orang tua atau guru, lalu coba lagi.');
   if(types.length>1&&pct(types[0][1])>pct(types.at(-1)[1]))out.push(`Paling kuat di ${types[0][1].name||TYPE[types[0][0]]} (${Math.round(pct(types[0][1])*100)}%), perlu latihan lagi di ${types.at(-1)[1].name||TYPE[types.at(-1)[0]]} (${Math.round(pct(types.at(-1)[1])*100)}%).`);
   const topics=topicStats(rec.items),weak=topics.filter(t=>t.pct<rec.kkm.all),strong=topics.filter(t=>t.pct>=rec.kkm.all);
-  if(weak.length)out.push('Masih lemah di '+weak.map(t=>`${t.name} (benar ${t.right} dari ${t.n})`).join(', ')+'.');
-  if(strong.length)out.push('Sudah baik di '+strong.map(t=>t.name).join(', ')+'.');
+  const names=(l,f)=>l.flatMap((t,i)=>[i?', ':'',raw(t.name),f?f(t):'']);
+  if(weak.length)out.push(['Masih lemah di ',...names(weak,t=>` (benar ${t.right} dari ${t.n})`),'.']);
+  if(strong.length)out.push(['Sudah baik di ',...names(strong),'.']);
   if(r.blank)out.push(`${r.blank} soal tidak dijawab. Lain kali isi semua soal dulu, tandai "ragu-ragu" bila belum yakin.`);
   const d=rec.items.filter(x=>x.doubt);if(d.length)out.push(`Dari ${d.length} soal ragu-ragu, ${d.filter(x=>correct(x.q,x.a)).length} ternyata benar.`);
   const limit=rec.secs.reduce((t,x)=>t+rec.dur[sk(x)],0)*60;
@@ -1325,7 +1328,7 @@ function review({q,a},i,total){
     :q.options.map((o,k)=>el('div',{class:'ans'+(o.id===q.key?' key':o.id===a?' wrong':'')},`${LET[k]}. ${o.text}`,o.img&&el('img',{src:o.img,alt:'pilihan '+LET[k]}),
       o.id===a&&el('b',{},ok?'  ✔ jawabanmu':'  ✘ jawabanmu'),o.id===q.key&&a!==q.key&&el('b',{},'  ✔ jawaban benar')));
   return el('div',{class:'card rev'+(ok?'':nil?' nil bad':' bad'),'data-ok':ok?1:0},
-    el('b',{style:`color:var(${ok?'--ok':'--no'})`},`Soal ${i+1} · ${ok?'✔ BENAR':nil?'✘ TIDAK DIJAWAB':'✘ SALAH'} · ${ok?fmt(q.weight/total*100):0} poin${q.topic?' · '+q.topic:''}`),
+    el('b',{style:`color:var(${ok?'--ok':'--no'})`},`Soal ${i+1} · ${ok?'✔ BENAR':nil?'✘ TIDAK DIJAWAB':'✘ SALAH'} · ${ok?fmt(q.weight/total*100):0} poin${q.topic?' · ':''}`,q.topic&&raw(q.topic)),
     q.passage&&el('details',{class:'wacana wrev'},el('summary',{},'📖 Lihat teks wacana'),el('div',{class:'wtext'},q.passage),figure(q.passageImg)),
     el('div',{class:'q'},q.text),figure(q.img),body,explanation(q,ok));
 }
@@ -1622,9 +1625,9 @@ function preview(q){
   const figs=(label,src)=>src&&el('img',{class:'fig',src,alt:label});
   return el('div',{},...[q.passage&&el('details',{class:'wacana wrev'},el('summary',{},`📖 Wacana ${q.wac}`),el('div',{class:'wtext'},q.passage),figs('gambar wacana',q.passageImg)),el('div',{class:'q'},q.text),figs('gambar soal',q.img),
     q.type==='is'?el('div',{class:'ans key'},'Kunci: '+q.keys.join(' | ')):q.options.map((o,k)=>el('div',{class:'ans'+(o.id===q.key?' key':'')},`${LET[k]}. ${o.text}`,o.img&&el('img',{src:o.img,alt:'pilihan '+LET[k]}),o.id===q.key&&el('b',{},'  ✔ kunci'))),
-    el('div',{class:'mut'},'Materi: '+(q.topic||'(belum diisi)')),
-    el('div',{class:'msg warn'},el('b',{},'💡 Pembahasan singkat'),el('div',{},q.explain||'(kosong)'),figs('gambar pembahasan singkat',q.explainImg)),
-    el('div',{class:'msg detail'},el('b',{},'📘 Pembahasan detail'),el('div',{},q.detail||'(kosong)'),figs('gambar pembahasan detail',q.detailImg))].flat().filter(Boolean));
+    el('div',{class:'mut'},'Materi: ',raw(q.topic||'(belum diisi)')),
+    el('div',{class:'msg warn'},el('b',{},'💡 Pembahasan singkat'),el('div',{class:'raw'},q.explain||'(kosong)'),figs('gambar pembahasan singkat',q.explainImg)),
+    el('div',{class:'msg detail'},el('b',{},'📘 Pembahasan detail'),el('div',{class:'raw'},q.detail||'(kosong)'),figs('gambar pembahasan detail',q.detailImg))].flat().filter(Boolean));
 }
 function editForm(q,onSave,onCancel){
   const f={},err=el('div');
@@ -1681,7 +1684,7 @@ function editorFor(bank,key,back){
     });
   });
   (bank.lessons||[]).forEach(les=>{
-    out.push(el('h2',{},`Materi ${les.no}: ${les.title} (${les.items.length} contoh soal)`));
+    out.push(el('h2',{},`Materi ${les.no}: `,raw(les.title),` (${les.items.length} contoh soal)`));
     const mbox=el('div',{class:'card qedit lessonedit'});
     const mview=()=>mbox.replaceChildren(el('div',{class:'row',style:'justify-content:space-between'},el('b',{},'Teks materi'),btn('✏️ Edit',medit,{class:'edit'})),
       el('div',{class:'materi'},el('div',{class:'wtitle'},'📘 '+les.title),el('div',{class:'wtext'},les.text),les.img&&el('img',{class:'fig',src:les.img,alt:'gambar materi'})));
@@ -2511,11 +2514,11 @@ function printCode(cfg,code,rows,items,fl,o){
   }
   if(o.analysis&&items.length){
     parts.push(el('h2',{},'Analisis per soal'),
-      prnTable(['No','Soal','Teks soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,s.sec+' '+(s.ord||''),s.x,s.right,s.wrong,s.blank,s.pct+'%',s.top?`${s.top[0]} (${s.top[1]})`:'-'])));
+      prnTable(['No','Soal','Teks soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,s.sec+' '+(s.ord||''),raw(s.x),s.right,s.wrong,s.blank,s.pct+'%',s.top?raw(`${s.top[0]} (${s.top[1]})`):'-'])));
   }
   if(o.detail)for(const r of rows)parts.push(el('div',{class:'prn-det'},el('h2',{},`${r.name} · No. ${r.no||'-'} · ${r.school||'-'} · Nilai ${fmt(r.score)}`),
     el('div',{class:'prn-meta'},`Kode ${r.code} · ${tgl(r.taken)} ${jam(r.taken)} · Benar ${r.d?.right??0}, Salah ${r.d?.wrong??0}, Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}`),
-    (r.d?.items||[]).length?prnTable(['Soal','Teks soal','Jawaban','Kunci','Hasil'],r.d.items.map(x=>[`${itLab(x)} ${x.n}`,x.x||'',x.a||'(kosong)',x.k,x.ok?'Benar':'Salah'])):''));
+    (r.d?.items||[]).length?prnTable(['Soal','Teks soal','Jawaban','Kunci','Hasil'],r.d.items.map(x=>[`${itLab(x)} ${x.n}`,raw(x.x||''),raw(x.a||'(kosong)'),raw(x.k),x.ok?'Benar':'Salah'])):''));
   parts.push(el('div',{class:'prn-sign'},el('div',{},'Dibuat oleh',el('br'),el('b',{},who)),el('div',{},'Tanda tangan',el('br'),el('span',{class:'prn-line'}))));
   prnStart(el('div',{id:'prnrep'},...parts),true);
 }
@@ -2638,12 +2641,12 @@ function resultsPanel(cfg,vs){
             open&&el('div',{style:'flex-basis:100%'},el('div',{class:'resdetail'},
               r.st&&el('div',{class:'mut'},`Status: ${sttText(r).toLowerCase()} · pelanggaran ${r.vi??0}${r.why?' · '+r.why:''}`),
               el('div',{class:'mut'},`Benar ${r.d?.right??0} · Salah ${r.d?.wrong??0} · Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}${r.d?.auto?' · waktu habis':''}`),
-              its.length?table(['Soal','Teks soal','Jawaban','Kunci','Hasil'],its.map(x=>[`${itLab(x)} ${x.n}`,x.x||'',x.a||'(kosong)',x.k,x.ok?'✔ benar':'✘ salah'])):el('p',{class:'mut'},'Tidak ada rincian jawaban.'))));
+              its.length?table(['Soal','Teks soal','Jawaban','Kunci','Hasil'],its.map(x=>[`${itLab(x)} ${x.n}`,raw(x.x||''),raw(x.a||'(kosong)'),raw(x.k),x.ok?'✔ benar':'✘ salah'])):el('p',{class:'mut'},'Tidak ada rincian jawaban.'))));
         }):[el('p',{class:'mut',id:'rs-empty'},'Belum ada data.')]),
         show.length>shown.length?el('p',{},btn(`Tampilkan lebih banyak (${show.length-shown.length})`,()=>{vs.limit+=100;drawList()},{id:'rs-more'})):'',
         items.length?el('details',{class:'card itemstat',id:'rs-items',open:!!vs.opt.itemsOpen,ontoggle:e=>{vs.opt.itemsOpen=e.target.open}},el('summary',{},`Analisis per soal (${items.length} soal)`),
           el('p',{class:'mut'},'Persen benar dihitung dari peserta yang tampil dan tidak disembunyikan. Soal dengan persen benar di bawah 40% ditandai sulit.'),
-          table(['No','Soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,el('div',{},el('b',{},s.sec+' '+(s.ord||'')),el('div',{class:'mut'},s.x)),s.right,s.wrong,s.blank,el('b',{style:s.pct<40?'color:var(--no)':s.pct>=75?'color:var(--ok)':''},s.pct+'%'+(s.pct<40?' · sulit':'')),s.top?`${s.top[0]} (${s.top[1]}×)`:'-']))):'');
+          table(['No','Soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,el('div',{},el('b',{},s.sec+' '+(s.ord||'')),el('div',{class:'mut raw'},s.x)),s.right,s.wrong,s.blank,el('b',{style:s.pct<40?'color:var(--no)':s.pct>=75?'color:var(--ok)':''},s.pct+'%'+(s.pct<40?' · sulit':'')),s.top?raw(`${s.top[0]} (${s.top[1]}×)`):'-']))):'');
     }
     box.replaceChildren(top,el('div',{class:'grid g2'},el('div',{},el('label',{for:'rs-q'},'Cari'),q),el('div',{},el('label',{for:'rs-sort'},'Urutkan'),sel),el('div',{hidden:!ks.length||SESS.role==='admin'},el('label',{for:'rs-kelas'},KT().P),selKl)),listBox);
     drawTop();drawList();
@@ -3253,12 +3256,13 @@ function csvSave(name,head,rows){
 }
 /* tabel cetak: nama/tanggal satu baris, angka rata tengah */
 function prnTable(head,rows,cls){
-  rows=rows.map(r=>r.map(v=>String(v??'')));
+  const rw=rows.map(r=>r.map(v=>v instanceof Element&&v.classList.contains('raw')));
+  rows=rows.map(r=>r.map(v=>v instanceof Element?v.textContent:String(v??'')));
   const num=head.map((h,i)=>rows.length&&rows.every(r=>/^[\d.,%\-\s]*$/.test(r[i]))&&rows.some(r=>/\d/.test(r[i]))),
     nw=head.map(h=>/^(nama|tanggal|murid|anak|peringkat|no\.?|kode)$/i.test(h)||/^(nama|tanggal)\b/i.test(h));
   const cl=i=>(num[i]?'c ':'')+(nw[i]?'nw':'');
   return el('table',{class:'prn-t '+(cls||'')},el('thead',{},el('tr',{},head.map((h,i)=>el('th',{class:cl(i)},h)))),
-    el('tbody',{},rows.map(r=>el('tr',{},r.map((v,i)=>el('td',{class:cl(i)},v))))))}
+    el('tbody',{},rows.map((r,j)=>el('tr',{},r.map((v,i)=>el('td',{class:(cl(i)+(rw[j][i]?' raw':'')).trim()},v))))))}
 const prnStart=(box,wide)=>{
   if(wide)box.classList.add('land');
   document.body.append(box);document.body.classList.add('printing');
@@ -3388,15 +3392,15 @@ function tabItemAnalysis(on){
   const avgP=st.length?fmt(round(st.reduce((t,s)=>t+s.p,0)/st.length)):'-';
   const head=['Soal','Isi soal','Peserta','% benar','Kategori','% kosong','Jawaban salah terbanyak','Daya pembeda'];
   const data=st.map(s=>[s.lab,s.x||'-',s.n,fmt(round(s.p)),s.cat,fmt(round(s.blankP)),s.top,s.disc]);
-  const dl=()=>csvSave('Analisis_Soal_'+LU.code,head,data),pdf=()=>printTables('Analisis Butir Soal',`Kode ${LU.code} · ${rows.length} peserta · Dicetak ${now()}`,[{h:'Dari paling sulit ke paling mudah',head,rows:data}]);
+  const dl=()=>csvSave('Analisis_Soal_'+LU.code,head,data),pdf=()=>printTables('Analisis Butir Soal',`Kode ${LU.code} · ${rows.length} peserta · Dicetak ${now()}`,[{h:'Dari paling sulit ke paling mudah',head,rows:data.map(r=>r.map((v,i)=>i===1||i===6?raw(v):v))}]);
   return [card('Analisis butir soal',mode,sel,el('p',{class:'mut'},`${rows.length} peserta · rata-rata tingkat kemudahan ${avgP}%. Diurutkan dari soal tersulit. Mudah: benar 80% ke atas. Sedang: 40–79%. Sulit: di bawah 40%. Daya pembeda (selisih benar antara kelompok atas dan bawah) muncul bila peserta 10 atau lebih. Makin mendekati 1 makin baik; di bawah 0,2 perlu ditinjau.`),
       el('div',{class:'row'},btn('⬇ Unduh CSV',dl,{class:'pri',id:'an-csv'}),btn('🖨 Cetak / PDF',pdf,{id:'an-pdf'}))),
     card('Hasil per soal (paling sulit di atas)',...st.map(s=>el('div',{class:'item anitem'},el('div',{style:'width:100%'},
       el('div',{class:'anhead'},el('b',{},`${s.lab} · ${s.cat}`),el('b',{style:`color:var(--${s.p>=80?'ok':s.p<40?'no':'mut'})`},fmt(round(s.p))+'% benar')),
       el('div',{class:'anbar'},el('i',{style:`width:${Math.round(s.p)}%`})),
-      s.x&&el('div',{class:'mut'},s.x),
+      s.x&&el('div',{class:'mut raw'},s.x),
       el('div',{class:'mut'},`${s.n} peserta · kosong ${fmt(round(s.blankP))}%${s.disc!=='-'?' · pembeda '+s.disc:''}`),
-      s.top!=='-'&&el('div',{class:'mut'},'Salah terbanyak: '+s.top)))))];
+      s.top!=='-'&&el('div',{class:'mut'},'Salah terbanyak: ',raw(s.top))))))];
 }
 
 /* ===== pengumuman & inbox searah ===== */
@@ -3595,12 +3599,15 @@ function termText(v,c){
   if(c.T!=='Guru')o=o.replace('Rekap untuk Orang Tua','Rekap').replace('Catatan untuk orang tua / wali','Catatan');
   return o;
 }
+/* isi soal, pilihan, jawaban, pembahasan, materi, dan nama mapel/materi harus persis seperti di Excel: tidak boleh diubah istilahnya */
+const RAW_SEL='[data-raw],.q,.qtext,.ans,.wtext,.wtitle,.msg.short,.msg.detail,.wacana,.opt-text,.raw';
 function termFix(root){
   const c=termCtx();if(!c||!root)return;
   const base=root.nodeType===3?root.parentNode:root;if(!base)return;
   const w=document.createTreeWalker(base,NodeFilter.SHOW_TEXT);let n;const list=[];
   while((n=w.nextNode()))list.push(n);
   for(const x of list){const p=x.parentNode?.nodeName;if(p==='TEXTAREA'||p==='SCRIPT'||p==='STYLE'||p==='PRE'||p==='CODE')continue;
+    if(x.parentElement?.closest(RAW_SEL))continue;
     const nv=termText(x.nodeValue,c);if(nv!==x.nodeValue)x.nodeValue=nv}
   if(base.querySelectorAll){const els=[...base.querySelectorAll('[placeholder],[title],[aria-label]')];if(base.matches?.('[placeholder],[title],[aria-label]'))els.push(base);
     for(const e of els)for(const at of ['placeholder','title','aria-label']){const v=e.getAttribute(at);if(v){const nv=termText(v,c);if(nv!==v)e.setAttribute(at,nv)}}}
@@ -4344,13 +4351,13 @@ async function onResult(){
   onReport(res,sav);
 }
 function onReport(res,sav,back){
-  const meta=el('div',{class:'mut'},[res.name,res.no&&'No. '+res.no,res.school].filter(Boolean).join(' · ')),sub=el('div',{class:'mut'},`${res.title} · Kode ${res.code}`);
+  const meta=el('div',{class:'mut'},[res.name,res.no&&'No. '+res.no,res.school].filter(Boolean).join(' · ')),sub=el('div',{class:'mut'},raw(res.title),` · Kode ${res.code}`);
   let card1;
   if(res.phase==='dq')card1=el('div',{class:'card',style:'text-align:center',id:'on-dq'},meta,sub,el('div',{style:'font-size:3rem;margin-top:.6rem'},'⛔'),el('h2',{},back?'Peserta didiskualifikasi':'Kamu didiskualifikasi'),el('p',{},res.reason||''),el('p',{class:'mut'},'Jawaban yang sudah masuk tersimpan. Hubungi pengawas atau guru.'));
   else if(!res.showScore)card1=el('div',{class:'card',style:'text-align:center',id:'on-sent'},meta,sub,el('div',{style:'font-size:3rem;margin-top:.6rem'},'✅'),el('p',{},el('b',{},'Jawabanmu sudah terkirim.')),el('p',{class:'mut'},'Nilai tidak ditampilkan di sini. Hasilnya dilihat oleh pengawas atau guru.'));
   else{
     const kk=res.kkm?.all??75,pass=res.score>=kk;
-    const rows=res.by.map(b=>[b.name,b.right,b.wrong,b.blank,fmt(round(b.got/b.max*100))]);
+    const rows=res.by.map(b=>[raw(b.name),b.right,b.wrong,b.blank,fmt(round(b.got/b.max*100))]);
     rows.push([el('b',{},'Jumlah'),el('b',{},res.right),el('b',{},res.wrong),el('b',{},res.blank),el('b',{},fmt(res.score))]);
     card1=el('div',{class:'card',style:'text-align:center',id:'ujian-hasil'},meta,sub,el('div',{class:'mut',style:'margin-top:.6rem'},'Nilai akhir'),
       el('div',{class:'score',id:'score',style:res.kkmOn?`color:var(${pass?'--ok':'--no'})`:''},fmt(res.score)),
