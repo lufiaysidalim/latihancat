@@ -405,8 +405,8 @@ html[data-layout=portrait] .wrap .tiles.home button.pri{font-size:var(--t-title)
 /* semua daftar: tombol aksi tiap baris selalu di bawah keterangan, rata kiri */
 .item:has(>button){flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.7rem;padding:1rem 0}
 .item:has(>button)>button{align-self:flex-start;flex:0 0 auto}
-.item.resrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.7rem;padding:1rem 0}
-.item.resrow>div:first-child{min-width:0!important}
+.item.resrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.7rem;padding:1rem 0}
+.item.resrow>div:nth-child(2){min-width:0!important}
 .item.resrow>.row,.item.resrow>div[style*="flex-basis"]{grid-column:1/-1}
 .item.exam-item,.item.lvrow,.item.anitem{gap:.7rem}
 .fig,.ans img,button img[alt^="gambar"],.materi img{cursor:zoom-in}
@@ -417,6 +417,16 @@ button.dim{opacity:.45}
 
 .lockbtn,.lockbtn:disabled{background:#9ca3af!important;border-color:#9ca3af!important;color:#fff!important;opacity:1;cursor:not-allowed}
 .lockrow{opacity:.85}
+
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:0 0 .4rem}.titlerow h1{margin:0}.titlerow button{flex:none;white-space:nowrap}
+@media print{.titlerow button{display:none}}
+
+.pill.warn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:.05rem .5rem;font-size:.78rem;margin:.15rem .25rem 0 0;display:inline-block}
+.warnbox{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:.7rem .9rem;margin:.7rem 0}.warnbox ul{margin:.3rem 0 .6rem 1.1rem;padding:0}
+.codecard{align-items:center}
+.rs-pick{display:flex;align-items:flex-start;padding:.15rem 0 0}.rs-pick input{width:1.4rem!important;height:1.4rem;min-height:0;margin:0;padding:0;flex:none}
+.hist{margin:.6rem 0}.hbar{display:flex;align-items:center;gap:.5rem;margin:.18rem 0}.hbar .hl{width:4.4rem;font-size:.85rem}.hbar i{display:block;height:.9rem;background:#2563eb;border-radius:4px;min-width:2px}
+.itemstat summary{cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
@@ -1320,7 +1330,12 @@ function review({q,a},i,total){
     el('div',{class:'q'},q.text),figure(q.img),body,explanation(q,ok));
 }
 /* hasil ujian: hanya nilai akhir dan jumlah benar / salah / kosong per jenis soal, tanpa pembahasan */
-function reportUjian(rec){
+/* tombol kembali di kanan atas judul (bila halaman dibuka dari daftar riwayat) */
+function addBack(back){
+  if(!back)return;const h=document.querySelector('.wrap h1');if(!h)return;
+  const row=el('div',{class:'titlerow'},h.cloneNode(true),btn('← Kembali',back,{class:'pri',id:'rep-back','aria-label':'Kembali ke Riwayat & Perkembangan'}));h.replaceWith(row);
+}
+function reportUjian(rec,back){
   const o=rec.opts||{kkmOn:true,showScore:true,showReview:false};
   const r=grade({qs:rec.items.map(x=>x.q),ans:rec.items.map(x=>x.a)});
   const cnt={};for(const x of rec.items){const t=sk(x.q),c=cnt[t]??={right:0,wrong:0,blank:0};if(correct(x.q,x.a))c.right++;else if(answered(x.a))c.wrong++;else c.blank++}
@@ -1344,18 +1359,18 @@ function reportUjian(rec){
   const revs=o.showScore&&o.showReview?rec.items.map((x,i)=>review(x,i,r.total)):[];
   const filter=f=>revs.forEach(e=>e.hidden=f!=='all'&&e.dataset.ok!==f);
   const tools=el('div',{class:'row'},...[
-    btn('Selesai',()=>goto('home'),{class:'pri',id:'done'}),
+    btn(back?'Kembali':'Selesai',()=>back?back():goto('home'),{class:'pri',id:'done'}),
     o.showScore&&btn('⬇ Simpan laporan',()=>{filter('all');save(`Hasil_${rec.name}_${rec.subject}`.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,'_')+'.html',`<!DOCTYPE html><meta charset="utf-8"><title>Hasil Ujian</title><style>${document.querySelector('style').textContent}</style><div class="wrap"><h1>Hasil Ujian</h1>${card1.outerHTML}${revs.map(e=>e.outerHTML).join('')}</div>`)},{id:'savereport'}),
     window===top&&o.showScore&&btn('🖨 Cetak / PDF',()=>{filter('all');print()}),
     revs.length>0&&btn('Salah saja',()=>filter('0')),revs.length>0&&btn('Benar saja',()=>filter('1')),revs.length>0&&btn('Semua',()=>filter('all'))].filter(Boolean));
-  page(rec.kind==='ujian'?'Hasil Ujian':'Hasil Ulangan',card1,tools,...revs);
+  page(rec.kind==='ujian'?'Hasil Ujian':'Hasil Ulangan',card1,tools,...revs);addBack(back);
   scrollTo(0,0);
 }
-function report(rec,teacher){
-  if((rec.kind==='ujian'&&(!teacher||stuCode(rec)))||hideSc(rec))return reportUjian(rec);
+function report(rec,teacher,back){
+  if((rec.kind==='ujian'&&(!teacher||stuCode(rec)))||hideSc(rec))return reportUjian(rec,back);
   const r=grade({qs:rec.items.map(x=>x.q),ans:rec.items.map(x=>x.a)});
   const own=t=>round(r.by[t].got/r.by[t].max*100),pass=rec.score>=rec.kkm.all;
-  const kOn=rec.kind!=='ulangan'||rec.opts?.kkmOn!==false,rOn=rec.kind!=='ulangan'||rec.opts?.showReview!==false;
+  const kOn=rec.kind!=='ulangan'||rec.opts?.kkmOn!==false,priv=!!teacher&&!isStu(),rOn=priv||rec.kind!=='ulangan'||rec.opts?.showReview!==false;
   const revs=rOn?rec.items.map((x,i)=>review(x,i,r.total)):[],filter=f=>revs.forEach(e=>e.hidden=f!=='all'&&e.dataset.ok!==f);
   const stat=(v,t)=>el('div',{class:'stat'},el('b',{},v),t);
   const bad=rec.items.filter(x=>!correct(x.q,x.a)).map(x=>x.q);
@@ -1378,7 +1393,7 @@ function report(rec,teacher){
     btn('⬇ Simpan laporan',()=>{filter('all');const c=body.cloneNode(true);
       save(`Hasil_${rec.name}_${rec.subject}`.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,'_')+'.html',`<!DOCTYPE html><meta charset="utf-8"><title>Hasil CAT</title><style>${document.querySelector('style').textContent}</style><div class="wrap"><h1>Hasil ${rec.kind==='ujian'?'Ujian':'Ulangan'}</h1>${c.innerHTML}${revs.map(e=>e.outerHTML).join('')}</div>`)},{id:'dl'}),
     window===top&&btn('🖨 Cetak / PDF',()=>{filter('all');print()})].filter(Boolean));
-  page(rec.kind==='ujian'?'Hasil Ujian':'Hasil Ulangan',body,tools,...revs);
+  page(rec.kind==='ujian'?'Hasil Ujian':'Hasil Ulangan',body,tools,...revs);addBack(back);
   scrollTo(0,0);
 }
 
@@ -1399,6 +1414,11 @@ const ownNames=()=>{const o=curOwner();return new Set([o.full,o.nick].filter(Boo
 const isOwnH=h=>SESS.role==='owner'&&!h.ext&&ownNames().has(low(h.name));
 const isOwnOn=r=>SESS.role==='owner'&&!r.sid&&ownNames().has(low(r.name));
 const HH=()=>DB.history.filter(h=>!isOwnH(h));
+/* guru: rincian jawaban satu hasil ujian online, dibuka dari Riwayat & Perkembangan */
+async function openOnDetail(r){
+  try{const res=await api('cat_on_res_detail',{p_token:TOKEN,p_id:r.id});onReport(res,null,historyPage)}
+  catch(e){apiFail(e,'Gagal memuat jawaban. ')}
+}
 function historyPage(){
   if(!canSave)return needLogin('Riwayat & Perkembangan');
   if(!HH().length)return page('Riwayat & Perkembangan',card('',el('p',{},'Belum ada hasil tersimpan. Hasil disimpan bila password anak aktif.')));
@@ -1421,16 +1441,28 @@ function historyPage(){
     select('hs','Mata pelajaran',[['','Semua mata pelajaran'],...subs.map(n=>[n,n])],histFilter.subject,v=>{histFilter.subject=v;historyPage()}),histSort));
   const out=[tabs,head];
   if(histFilter.kind==='online'){
-    const o=[tabs,card('',select('hn','Nama',names.map(n=>[n,n]),histFilter.name,v=>{histFilter.name=v;historyPage()}))];
+    const osub=r=>r.subj||r.title||r.code||'(tanpa nama)',live=a=>a.filter(r=>r.st!=='dq'),tk=r=>+new Date(r.taken)||0;
+    const osubs=[...new Set(onRows.map(osub))];
+    if(histFilter.osub&&!osubs.includes(histFilter.osub))histFilter.osub='';
+    const orows=histFilter.osub?onRows.filter(r=>osub(r)===histFilter.osub):onRows;
+    const oavg=a=>{const v=live(a);return v.length?fmt(v.reduce((t,r)=>t+(+r.score||0),0)/v.length):'-'};
+    const o=[tabs,card('',el('div',{class:'grid'},select('hn','Nama',names.map(n=>[n,n]),histFilter.name,v=>{histFilter.name=v;histFilter.osub='';historyPage()}),
+      select('hs','Mata pelajaran',[['','Semua mata pelajaran'],...osubs.map(n=>[n,n])],histFilter.osub||'',v=>{histFilter.osub=v;historyPage()}),histSort))];
     if(!isOwner)o.push(card('',el('p',{class:'mut'},'Hasil ujian online dilihat oleh guru, orang tua, atau dosen di akunnya.')));
     else if(!canOn)o.push(card('',el('p',{class:'mut'},'Ujian online belum diaktifkan untuk akunmu. Minta Admin mengaktifkannya.')));
     else if(!ONRS.loaded)o.push(card('',el('p',{class:'mut'},ONRS.err||'Memuat hasil ujian online…')));
     else if(!onRows.length)o.push(card('',el('p',{},`Belum ada hasil ujian online untuk ${histFilter.name}.`)));
     else{
-      const sc=onRows.filter(r=>r.st!=='dq').map(r=>+r.score||0);
-      o.push(card('Ringkasan ujian online',el('p',{class:'mut'},`${onRows.length} ujian online · rata-rata ${sc.length?fmt(sc.reduce((t,x)=>t+x,0)/sc.length):'-'} (tanpa yang didiskualifikasi)`)),
-        card('Hasil ujian online tersimpan',table(['Tanggal','Kode','Nilai','Status',''],onRows.map(r=>[tgl(r.taken)+' '+jam(r.taken).slice(0,5),r.code,fmt(r.score),r.st==='dq'?'Diskualifikasi':'Selesai',
-          btn('🗑 Hapus',()=>ask('Hapus hasil ini?',`${r.name} · ujian ${r.code} · nilai ${fmt(r.score)}. Hasil disembunyikan dari semua laporan (Admin masih bisa mengembalikannya).`,'Hapus',async()=>{try{await api('cat_on_res_mark',{p_token:TOKEN,p_ids:[r.id],p_mode:'del',p_code:null});r.del=true;toast('Hasil dihapus.');historyPage()}catch(e){apiFail(e,'Gagal menghapus. ')}}),{class:'see'})]))));
+      const lv=live(orows).sort((a,b)=>tk(a)-tk(b));
+      if(!histFilter.osub)o.push(card('Ringkasan per mata pelajaran',table(['Mata pelajaran','Hasil','Rata-rata','Terakhir'],osubs.map(s=>{const a=onRows.filter(r=>osub(r)===s),v=live(a).sort((x,y)=>tk(x)-tk(y));return [s,a.length,oavg(a),v.length?fmt(+v.at(-1).score||0):'-']}))));
+      else o.push(lv.length?card(`Grafik nilai ujian online · ${histFilter.osub}`,chart(lv.slice(-15).map(r=>({score:+r.score||0,date:tgl(r.taken)}))),el('p',{class:'mut'},`Rata-rata ${oavg(orows)} dari ${lv.length} hasil (tanpa yang didiskualifikasi).`)):card(`Nilai ujian online · ${histFilter.osub}`,el('p',{class:'mut'},'Belum ada hasil yang bisa dihitung (semua didiskualifikasi).')));
+      if(histFilter.osub){
+        const tm=new Map();for(const r of lv)for(const t of r.tp||[]){const k=low(t.name),x=tm.get(k)||{name:t.name,n:0,right:0};x.n+=+t.n||0;x.right+=+t.right||0;tm.set(k,x)}
+        const ts=[...tm.values()].filter(t=>t.n>0).map(t=>({...t,pct:Math.round(t.right/t.n*100)})).sort((a,b)=>a.pct-b.pct);
+        if(ts.length)o.push(card('Materi (gabungan semua hasil)',topicTable(ts,75)));
+      }
+      o.push(card('Hasil ujian online tersimpan',table(['Tanggal','Mata pelajaran','Kode','Benar','Nilai','Status',''],sortBy(orows,histFilter.sort||'new',{name:osub,time:r=>r.taken,score:r=>r.score}).map(r=>[tgl(r.taken)+' '+jam(r.taken).slice(0,5),osub(r),r.code,r.st==='dq'?'-':`${r.d?.right??'-'}/${r.d?.n??'-'}`,fmt(r.score),r.st==='dq'?'Diskualifikasi':'Selesai',
+        el('div',{class:'row'},btn('Lihat jawaban',()=>openOnDetail(r),{class:'seeon'}),btn('🗑 Hapus',()=>ask('Hapus hasil ini?',`${r.name} · ujian ${r.code} · nilai ${fmt(r.score)}. Hasil disembunyikan dari semua laporan (Admin masih bisa mengembalikannya).`,'Hapus',async()=>{try{await api('cat_on_res_mark',{p_token:TOKEN,p_ids:[r.id],p_mode:'del',p_code:null});r.del=true;toast('Hasil dihapus.');historyPage()}catch(e){apiFail(e,'Gagal menghapus. ')}}),{class:'see'}))]))));
     }
     return page('Riwayat & Perkembangan',...o);
   }
@@ -1440,7 +1472,7 @@ function historyPage(){
     else out.push(vis(rows).length?card(`Grafik nilai ${kindName} · ${histFilter.subject}`,chart(vis(rows).slice(-15)),el('p',{class:'mut'},`Rata-rata ${avg(rows)} dari ${vis(rows).length} hasil.`+(vis(rows).length<rows.length?` ${rows.length-vis(rows).length} hasil disembunyikan oleh guru.`:''))):card(`Nilai ${kindName} · ${histFilter.subject}`,el('p',{class:'mut'},'🔒 Nilai disembunyikan oleh guru. Hasilnya dilihat oleh guru atau orang tuamu.')));
     const trows=vis(rows).filter(r=>!hideRv(r));if(histFilter.subject&&topicStats(trows.flatMap(r=>r.items||[])).length>0)out.push(card('Materi (gabungan semua hasil)',topicTable(topicStats(trows.flatMap(r=>r.items||[])),trows.at(-1).kkm?.all??75)));
     out.push(card(`Hasil ${kindName} tersimpan`,table(['Tanggal','Mata pelajaran','Kelas','Benar','Nilai',''],sortBy(rows,histFilter.sort||'new',{name:sub,time:r=>rows.indexOf(r),score:r=>r.score}).map(r=>[r.date,sub(r),r.grade??'',hideSc(r)?LOCK:`${r.right}/${r.n}`,hideSc(r)?LOCK:fmt(r.score),
-      el('div',{class:'row'},hideSc(r)?el('span',{class:'mut'},'Terkirim'):r.items?btn(hideRv(r)?'Lihat hasil':'Lihat jawaban',()=>{report(r,true)},{class:'see'}):'ringkasan saja',r.ext&&isOwner?delStuBtn(r,()=>historyPage()):'')])),
+      el('div',{class:'row'},hideSc(r)?el('span',{class:'mut'},'Terkirim'):r.items?btn(hideRv(r)?'Lihat hasil':'Lihat jawaban',()=>{report(r,true,historyPage)},{class:'see'}):'ringkasan saja',r.ext&&isOwner?delStuBtn(r,()=>historyPage()):'')])),
       ));
   }
   page('Riwayat & Perkembangan',...out);
@@ -1488,7 +1520,7 @@ function sheet(){
   const box=$('#sheet');if(!parentTab){box.hidden=true;return}
   let [,icon,title]=(typeof admItem==='function'&&SESS.role==='admin'&&admItem(parentTab))||PARENT.concat(ADMIN).find(p=>p[0]===parentTab);if(SESS.role==='owner'&&['grup','pgrup'].includes(parentTab))title=SUBT[parentTab]()[1];const key=parentTab+'|'+editId;
   const keepTop=key===shownKey?$('#sheetbody')?.scrollTop:0;shownKey=key;
-  const fn={akun:tabAccounts,ujian:()=>tabExams(),hasilujian:tabMyResults,pubexam:tabPubExams,onexam:tabOnExams,onlive:tabOnLive,murid:tabStudents,pindah:tabMove,kelompok:tabGroups,sastore:tabSaStore,saakt:tabSaAktivitas,subadmin:tabSubAdmin,salap:tabSaReport,pgrup:tabPindahGrup,sacad:()=>isSub()?tabSaBackup(true):tabAdmBackup(),sabak:()=>tabSaBackup(false),kelas:tabKelas,saprofil:tabSaProfil,pguru:tabPguru,sapw:tabCreds,naik:tabPromote,paket:tabPaket,onres:tabOnResults,pubres:tabPubResults,owres:tabOwnerResults,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabCreds,mapel:tabSubjects,profil:tabProfile,grup:tabSubs,owners:tabOwners,takeover:tabTakeover,adminpw:tabAdminPw,allbackup:tabAllBackup,storage:tabStorage,recmail:tabRecovery}[parentTab];
+  const fn={akun:tabAccounts,ujian:()=>tabExams(),hasilujian:tabMyResults,pubexam:tabPubExams,onexam:tabOnExams,onlive:tabOnLive,murid:tabStudents,pindah:tabMove,kelompok:tabGroups,sastore:tabSaStore,saakt:tabSaAktivitas,subadmin:tabSubAdmin,salap:tabSaReport,pgrup:tabPindahGrup,sacad:()=>isSub()?tabSaBackup(true):tabAdmBackup(),sabak:()=>tabSaBackup(false),kelas:tabKelas,saprofil:tabSaProfil,pguru:tabPguru,sapw:tabCreds,naik:tabPromote,paket:tabPaket,onres:tabOnResults,pubres:tabPubResults,soal:tabQuestions,kunci:tabLocks,hapus:tabDelete,cadang:tabBackup,pin:tabCreds,mapel:tabSubjects,profil:tabProfile,grup:tabSubs,owners:tabOwners,takeover:tabTakeover,adminpw:tabAdminPw,allbackup:tabAllBackup,storage:tabStorage,recmail:tabRecovery}[parentTab];
   box.replaceChildren(el('div',{class:'sheetbox',role:'dialog','aria-modal':'true','aria-label':title},
     el('div',{class:'sheethead'},el('b',{},icon+' '+title),btn('✕',closeSheet,{class:'close',id:'sheet-close','aria-label':'Tutup'})),
     el('div',{id:'sheetbody'},...(GKEYS.includes(parentTab)&&!(parentTab==='sacad'&&!isSub())?needGroup(fn):fn()))));
@@ -1825,7 +1857,7 @@ const refreshHub=()=>TOOL?toolPage():SESS.role==='admin'?adminPage():parentPage(
 const busy=(b,t)=>{b.disabled=true;b.dataset.l=b.textContent;b.textContent=t};
 const idle_=b=>{b.disabled=false;b.textContent=b.dataset.l};
 
-function setSess(token,p){ONX.loaded=false;ONRS.loaded=false;OWR.loaded=false;LV.code='';TOKEN=token;SESS={role:(p.role==='admin'||p.role==='subadmin')?'admin':p.role==='student'?'student':'owner',p};STU.loaded=false;STU.owner=null;STU.edit=null}
+function setSess(token,p){ONX.loaded=false;ONRS.loaded=false;LV.code='';TOKEN=token;SESS={role:(p.role==='admin'||p.role==='subadmin')?'admin':p.role==='student'?'student':'owner',p};STU.loaded=false;STU.owner=null;STU.edit=null}
 /* layar tunggu: menutup halaman selama data akun dimuat, supaya menu tidak bisa disentuh dan tidak tiba-tiba berganti */
 function waitScreen(title,text){
   const m=$('#modal');if(!m)return ()=>{};
@@ -2254,7 +2286,7 @@ function tabProfile(){
 const redraw=()=>TOOL?toolPage():SESS.role==='admin'?adminPage():parentPage();
 const PUBX={loaded:false,loading:false,err:'',list:[]};
 const PRES={loaded:false,loading:false,err:'',rows:[]};
-const RVS={ow:{code:'',q:'',showDel:false,limit:100,open:new Set()},pub:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubA:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubG:{code:'',q:'',showDel:false,limit:100,open:new Set()},my:{code:'',q:'',showDel:false,limit:100,open:new Set()}};
+const RVS={pub:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubA:{code:'',q:'',showDel:false,limit:100,open:new Set()},pubG:{code:'',q:'',showDel:false,limit:100,open:new Set()},my:{code:'',q:'',showDel:false,limit:100,open:new Set()}};
 const TOOL_TABS={lapmurid:['lapmurid','onres'],lapujian:['hasilujian','onres','pubres'],peringkat:['peringkat'],lapakun:['onres','pubres'],lapluar:['onres','pubres'],pengumuman:['pengumuman'],evaluasi:['evaluasi'],mandiri:['mandiri'],pantau:['onlive']};
 const sheetOpen=tab=>TOOL?(TOOL_TABS[TOOL]||[]).includes(tab):(parentTab===tab||(parentTab==='tamu'&&(tab==='pubres'||tab==='onres')))&&$('#sheet')&&!$('#sheet').hidden;
 /* gerbang pemuatan: tampilkan "memuat" / pesan galat sampai data siap */
@@ -2356,92 +2388,6 @@ const jam=t=>{const d=new Date(t);return `${pad2(d.getHours())}:${pad2(d.getMinu
 const durText2=s=>`${Math.floor((s||0)/60)}:${pad2((s||0)%60)}`;
 const SHORT={bs:'BS',pg:'PG',is:'IS'};
 const itLab=it=>it.s||SHORT[it.t]||it.t;
-function csvOf(rows){
-  const cell=(v,txt)=>{v=String(v??'');if(txt&&/^[=+\-@]/.test(v))v="'"+v;return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const head=['Tanggal','Jam','Kode Ujian','Nama','No. Absen','Sekolah / Universitas / Institusi','Nilai','Benar','Salah','Kosong','Jumlah Soal','Nilai per Test / Tipe','Durasi (menit:detik)','Waktu Habis Otomatis','Status','Status Ujian','Pelanggaran','Jawaban'];
-  const by=d=>Object.entries(d.by||{}).map(([k,b])=>`${b.name||TYPE[k]||k}: ${fmt(round(b.got/b.max*100))}`).join(' | ');
-  const lines=[head.map(h=>cell(h)).join(';')];
-  for(const r of rows){
-    const d=r.d||{};
-    lines.push([tgl(r.taken),jam(r.taken),cell(r.code,1),cell(r.name,1),cell(r.no,1),cell(r.school,1),fmt(r.score),d.right??'',d.wrong??'',d.blank??'',d.n??'',by(d),durText2(d.used),d.auto?'ya':'tidak',r.del?'dihapus':'aktif',r.st==='dq'?'didiskualifikasi':r.st==='done'?'selesai':r.st?'berjalan':'',r.vi??'',
-      cell((d.items||[]).map(it=>`${itLab(it)}${it.n}: ${it.a||'(kosong)'} [${it.ok?'benar':'salah; kunci: '+it.k}]`).join(' | '),1)].map((v,i)=>i===2||i===3||i===4||i===5||i===17?v:cell(v)).join(';'));
-  }
-  return '\ufeff'+lines.join('\r\n');
-}
-
-/* ---------- cetak laporan PDF (khusus hasil ujian & ujian online) ---------- */
-function printReport(cfg,rows,o){
-  document.getElementById('prnrep')?.remove();
-  const by=d=>Object.values(d.by||{}).map(b=>`${b.name||TYPE[b.type]||''}: ${fmt(round(b.got/b.max*100))}`).join(' · ');
-  const sc=rows.map(r=>+r.score||0),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0;
-  const who=SESS?.p?.nick||SESS?.p?.name||'';
-  const stt=r=>r.st==='dq'?'Diskualifikasi':r.st==='done'?'Selesai':r.st?'Berjalan':'Selesai';
-  const head=el('div',{class:'prn-top'},el('div',{class:'prn-app'},'Computerized Adaptive Testing (CAT)'),el('h1',{},cfg.title||'Laporan Hasil Ujian'),
-    el('div',{class:'prn-meta'},`Dicetak ${now()}${who?' oleh '+who:''} · ${rows.length} peserta${o.code?' · Kode '+o.code:''}${o.regOnly?' · hanya anak terdaftar':''}`),
-    sc.length?el('div',{class:'prn-meta'},`Rata-rata ${fmt(round(avg))} · Tertinggi ${fmt(Math.max(...sc))} · Terendah ${fmt(Math.min(...sc))}`):null);
-  const tbl=prnTable(['No','Nama','No. Absen','Sekolah / Universitas / Institusi','Kode','Tanggal','Benar','Salah','Kosong','Nilai','Keterangan'],rows.map((r,i)=>[i+1,r.name,r.no||'-',r.school||'-',r.code,tgl(r.taken)+' '+jam(r.taken).slice(0,5),r.d?.right??'',r.d?.wrong??'',r.d?.blank??'',fmt(r.score),[r.owner?'Akun: '+r.owner:'',r.st?stt(r):'',by(r.d||{})].filter(Boolean).join(' · ')]));
-  const det=o.detail?rows.map(r=>el('div',{class:'prn-det'},el('h2',{},`${r.name} · No. ${r.no||'-'} · ${r.school||'-'} · Nilai ${fmt(r.score)}`),
-    el('div',{class:'prn-meta'},`Kode ${r.code} · ${tgl(r.taken)} ${jam(r.taken)} · Benar ${r.d?.right??0}, Salah ${r.d?.wrong??0}, Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}`),
-    (r.d?.items||[]).length?prnTable(['Soal','Jawaban','Kunci','Hasil'],r.d.items.map(x=>[`${itLab(x)} ${x.n}`,x.a||'(kosong)',x.k,x.ok?'Benar':'Salah'])):null)):[];
-  const box=el('div',{id:'prnrep'},head,tbl,...det);
-  prnStart(box,true);
-}
-function resultsPanel(cfg,vs){
-  const box=el('div'),listBox=el('div');
-  const rowsAll=()=>cfg.rows();
-  const sel=el('select',{id:'rs-code','aria-label':'Kode ujian',onchange:e=>{vs.code=e.target.value;vs.limit=100;drawList()}});
-  const q=el('input',{type:'text',id:'rs-q',placeholder:'Cari nama, nomor, atau sekolah',autocomplete:'off','aria-label':'Cari',value:vs.q,oninput:e=>{vs.q=e.target.value;vs.limit=100;drawList()}});
-  const fillSel=()=>{const codes=[...new Set(rowsAll().map(r=>r.code))].sort();if(vs.code&&!codes.includes(vs.code))vs.code='';
-    sel.replaceChildren(el('option',{value:''},'Semua kode ujian'),...codes.map(c=>el('option',{value:c,selected:c===vs.code},c)))};
-  const chk=el('input',{type:'checkbox',id:'rs-del',checked:vs.showDel,onchange:e=>{vs.showDel=e.target.checked;vs.limit=100;drawList()}});
-  const bestChk=el('input',{type:'checkbox',id:'rs-best',checked:!!vs.best,onchange:e=>{vs.best=e.target.checked;vs.limit=100;drawList()}});
-  const keyOf=r=>(r.sid||low(r.name)+'|'+low(r.no))+'|'+r.code;
-  const klOf=r=>((typeof STU!=='undefined'&&STU.list)||[]).find(s=>s.id===r.sid)?.subs||[],gNm=id=>((typeof STU!=='undefined'&&STU.subs)||[]).find(g=>g.id===id)?.name||'';
-  const selKl=el('select',{id:'rs-kelas','aria-label':'Grup',onchange:e=>{vs.kelas=e.target.value;vs.limit=100;drawList()}});
-  const fillKl=()=>{const ks=[...new Set(rowsAll().flatMap(klOf))].sort(cmpT);if(vs.kelas&&vs.kelas!=='-'&&!ks.includes(vs.kelas))vs.kelas='';
-    selKl.replaceChildren(el('option',{value:''},'Semua '+KT().P.toLowerCase()),...ks.map(k=>el('option',{value:k,selected:k===vs.kelas},gNm(k)||k)),el('option',{value:'-',selected:vs.kelas==='-'},'Tanpa '+KT().P.toLowerCase()));if(selKl.parentElement)selKl.parentElement.hidden=!ks.length||SESS.role==='admin'};
-  const selSort=el('select',{id:'rs-sort','aria-label':'Urutkan',onchange:e=>{vs.sort=e.target.value;vs.limit=100;drawList()}},
-    ...['new','old','az','za','hi','lo'].map(k=>el('option',{value:k,selected:k===(vs.sort||'new')},SORT_LAB[k])));
-  const filtered=()=>{let f=rowsAll().filter(r=>(!vs.code||r.code===vs.code)&&(!vs.q||low(`${r.name} ${r.no} ${r.school}`).includes(low(vs.q)))&&(!vs.kelas||(vs.kelas==='-'?!klOf(r).length:klOf(r).includes(vs.kelas))));
-    if(vs.best){const top=new Map();for(const r of f.filter(r=>!r.del)){const k=keyOf(r),o=top.get(k);if(!o||(+r.score||0)>(+o.score||0))top.set(k,r)}f=f.filter(r=>r.del||top.get(keyOf(r))===r)}
-    return sortBy(f,vs.sort||'new',{name:r=>r.name,time:r=>r.taken,score:r=>r.score})};
-  const act=async(fn)=>{await fn();fillSel();fillKl();drawList()};
-  const pdet=el('input',{type:'checkbox',id:'rs-pdet'}),preg=cfg.regOnly?el('input',{type:'checkbox',id:'rs-preg',checked:true}):null;
-  const detail=r=>{const it=r.d?.items||[];return el('div',{class:'resdetail'},
-    r.st&&el('div',{class:'mut'},`Status: ${r.st==='dq'?'didiskualifikasi':r.st==='done'?'selesai':'berjalan'} · pelanggaran ${r.vi??0}${r.why?' · '+r.why:''}`),el('div',{class:'mut'},`Benar ${r.d?.right??0} · Salah ${r.d?.wrong??0} · Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}${r.d?.auto?' · waktu habis':''}`),
-    it.length?table(['Soal','Jawaban','Kunci','Hasil'],it.map(x=>[`${itLab(x)} ${x.n}`,x.a||'(kosong)',x.k,x.ok?'✔ benar':'✘ salah'])):el('p',{class:'mut'},'Tidak ada rincian jawaban.'))};
-  function drawList(){
-    const f=filtered(),on=f.filter(r=>!r.del),off=f.filter(r=>r.del),show=vs.showDel?f:on,shown=show.slice(0,vs.limit);
-    listBox.replaceChildren(
-      el('p',{class:'mut',id:'rs-count'},`${on.length} data aktif${off.length?` · ${off.length} dihapus`:''}`),
-      el('div',{class:'prnopt'},el('label',{class:'check'},pdet,' Sertakan rincian jawaban tiap peserta'),preg&&el('label',{class:'check'},preg,' Hanya anak terdaftar (masuk dengan password)'),el('span',{class:'mut'},'Hapus dulu data yang tidak sesuai. Yang dihapus tidak ikut tercetak.')),
-      el('div',{class:'row'},
-        btn('🖨 Cetak / PDF',()=>{let rows=on.filter(r=>r.st!=='running'&&r.st!=='between');if(preg?.checked)rows=rows.filter(r=>r.reg);if(!rows.length)return toast(preg?.checked?'Tidak ada data anak terdaftar. Hilangkan centang "Hanya anak terdaftar" atau cek datanya.':'Belum ada data untuk dicetak.');
-          printReport(cfg,[...rows].sort((a,b)=>String(a.name).localeCompare(String(b.name),'id')),{detail:pdet.checked,code:vs.code,regOnly:!!preg?.checked})},{id:'rs-print',class:'pri'}),
-        btn('⬇ Unduh CSV',()=>{if(!show.length)return toast('Belum ada data untuk diunduh.');save(`${cfg.file}_${new Date().toISOString().slice(0,10)}.csv`,csvOf(show))},{id:'rs-csv',class:'pri'}),
-        btn(`🗑 Hapus semua (${on.length})`,()=>ask('Hapus semua data?',`${on.length} data${vs.code?' untuk kode '+vs.code:''} akan dihapus dari daftar. Data bisa dikembalikan lewat "Kembalikan semua".`,'Hapus semua',()=>act(()=>cfg.delAll(true,vs.code||null))),{id:'rs-delall',class:'red',disabled:!on.length}),
-        cfg.purge&&btn(`🧹 Buang permanen (${off.length})`,()=>ask('Buang permanen?',`${off.length} data yang sudah dihapus${vs.code?' untuk kode '+vs.code:''} akan dibuang dan TIDAK bisa dikembalikan.`,'Buang permanen',()=>act(()=>cfg.purge(vs.code||null))),{id:'rs-purge',class:'red',disabled:!off.length}),
-        btn(`↩ Kembalikan semua (${off.length})`,()=>ask('Kembalikan semua data?',`${off.length} data yang dihapus akan muncul lagi.`,'Kembalikan',()=>act(()=>cfg.delAll(false,vs.code||null))),{id:'rs-restoreall',disabled:!off.length}),
-        btn('⟳ Muat ulang',()=>act(()=>cfg.reload()),{id:'rs-reload'})),
-      ...(shown.length?shown.map(r=>{
-        const open=vs.open.has(r.id);
-        return el('div',{class:'item resrow'+(r.del?' deleted':''),'data-id':r.id},
-          el('div',{style:'flex:1;min-width:12rem'},
-            el('div',{},el('b',{},r.name),el('span',{class:'mut'},r.sid?(r.school?` · ${r.school}`:''):` · No. ${r.no||'-'} · ${r.school||'-'}`),r.del&&el('span',{class:'pill'},' dihapus'),cfg.badge?.(r)),
-            el('div',{class:'mut'},`${tgl(r.taken)} ${jam(r.taken)} · Kode ${r.code} · benar ${r.d?.right??0}, salah ${r.d?.wrong??0}, kosong ${r.d?.blank??0}`)),
-          el('b',{class:'resscore'},fmt(r.score)),
-          el('div',{class:'row'},btn(open?'Tutup rincian':'Rincian',()=>{open?vs.open.delete(r.id):vs.open.add(r.id);drawList()},{class:'rs-detail'}),
-            r.del?btn('↩ Pulihkan',()=>act(()=>cfg.setDel([r.id],false)),{class:'rs-restore'}):btn('Hapus',()=>act(()=>cfg.setDel([r.id],true)),{class:'red rs-del'}),...(cfg.rowExtra?.(r,act)||[])),
-          open&&el('div',{style:'flex-basis:100%'},detail(r)))
-      }):[el('p',{class:'mut',id:'rs-empty'},'Belum ada data.')]),
-      show.length>shown.length?el('p',{},btn(`Tampilkan lebih banyak (${show.length-shown.length})`,()=>{vs.limit+=100;drawList()},{id:'rs-more'})):'');
-  }
-  fillSel();
-  box.append(el('div',{class:'grid g2'},el('div',{},el('label',{for:'rs-code'},'Kode ujian'),sel),el('div',{},el('label',{for:'rs-q'},'Cari'),q),el('div',{},el('label',{for:'rs-sort'},'Urutkan'),selSort),el('div',{},el('label',{for:'rs-kelas'},KT().P),selKl)),
-    el('label',{class:'check',style:'margin-top:.7rem'},chk,' Tampilkan yang dihapus'),el('label',{class:'check',style:'margin-top:.4rem'},bestChk,' Hanya nilai tertinggi tiap peserta'),listBox);
-  fillKl();drawList();
-  return box;
-}
 /* hasil ujian umum (Admin) */
 async function loadPubRes(){
   PRES.loading=true;
@@ -2456,7 +2402,7 @@ function tabPubResults(mode){
     async delAll(del,code){try{await api('cat_pub_res_mark',{p_token:TOKEN,p_ids:[],p_mode:del?'del_all':'restore_all',p_code:code});PRES.rows.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del})}catch(e){apiFail(e,'Gagal menyimpan. ')}},
     async purge(code){try{await api('cat_pub_res_mark',{p_token:TOKEN,p_ids:[],p_mode:'purge_all',p_code:code});PRES.rows=PRES.rows.filter(r=>!(r.del&&(!code||r.code===code)))}catch(e){apiFail(e,'Gagal membuang. ')}},
     async reload(){PRES.loaded=false;PRES.err='';try{PRES.rows=await api('cat_pub_results',{p_token:TOKEN});PRES.loaded=true}catch(e){apiFail(e,'Gagal memuat. ')}}};
-  return [card('Peserta ujian umum',el('p',{class:'mut'},mode==='acct'?'Peserta ujian umum yang masuk dengan akun. Hapus bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian umum yang mengerjakan tanpa masuk akun. Hapus bersifat sementara: data bisa dikembalikan.':'Semua orang yang mengerjakan ujian umum, termasuk tamu tanpa akun. Hapus bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,mode==='acct'?RVS.pubA:mode==='guest'?RVS.pubG:RVS.pub))];
+  return [card('Peserta ujian umum',el('p',{class:'mut'},mode==='acct'?'Peserta ujian umum yang masuk dengan akun. Sembunyikan bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian umum yang mengerjakan tanpa masuk akun. Sembunyikan bersifat sementara: data bisa dikembalikan.':'Semua orang yang mengerjakan ujian umum, termasuk tamu tanpa akun. Sembunyikan bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,mode==='acct'?RVS.pubA:mode==='guest'?RVS.pubG:RVS.pub))];
 }
 /* hasil ujian milik Guru / Orang Tua */
 function tabMyResults(){
@@ -2466,24 +2412,248 @@ function tabMyResults(){
     async delAll(del,code){DB.results.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del});(DB.results_s||[]).forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del});try{await api('cat_owner_results_s_mark',{p_token:TOKEN,p_ids:null,p_del:del,p_code:code||null})}catch(e){apiFail(e)}await put('results');await mergeStudents()},
     async purge(code){try{await api('cat_owner_purge_results',{p_token:TOKEN,p_code:code||null});DB.results=DB.results.filter(r=>!(r.del&&(!code||r.code===code)));DB.results_s=(DB.results_s||[]).filter(r=>!(r.del&&(!code||r.code===code)));await put('results');await mergeStudents()}catch(e){apiFail(e,'Gagal membuang. ')}},
     async reload(){try{const d=await api('cat_data_get',{p_token:TOKEN});if(Array.isArray(d.results))DB.results=d.results;DB.results_s=d.results_s||[];await mergeStudents()}catch(e){apiFail(e,'Gagal memuat. ')}}};
-  return [card('Peserta ujian milikmu',el('p',{class:'mut'},'Semua yang mengerjakan soal ujian dari akunmu, dengan atau tanpa password anak. Hapus bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,RVS.my))];
+  return [card('Peserta ujian milikmu',el('p',{class:'mut'},'Semua yang mengerjakan soal ujian dari akunmu, dengan atau tanpa password anak. Sembunyikan bersifat sementara: data bisa dikembalikan.'),resultsPanel(cfg,RVS.my))];
+}
+/* ===== Laporan per kode ujian: ujian umum, ujian online, dan hasil milik guru / orang tua ===== */
+const itId=it=>it.q||(it.t+'#'+(it.i||it.n));
+const finished=r=>r.st!=='running'&&r.st!=='between';
+const medianOf=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const avgOf=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:0;
+const FLAG_TXT={dq:'Diskualifikasi',kosong:'Tidak menjawab sama sekali',cepat:'Selesai terlalu cepat',langgar:'Banyak pelanggaran',ganda:'Percobaan ganda (bukan nilai tertinggi)'};
+const safeName=s=>String(s||'').replace(/[^\p{L}\p{N}_-]/gu,'_').replace(/_+/g,'_');
+
+/* penanda data yang tidak wajar, dihitung dari data aktif satu kode */
+function flagRows(rows){
+  const fl=new Map(rows.map(r=>[r.id,[]])),add=(r,k)=>fl.get(r.id).push(k);
+  const med=medianOf(rows.map(r=>+r.d?.used||0).filter(x=>x>0)),grp=new Map();
+  for(const r of rows){
+    const d=r.d||{},u=+d.used||0;
+    if(r.st==='dq')add(r,'dq');
+    if((+d.n||0)>0&&(+d.right||0)+(+d.wrong||0)===0)add(r,'kosong');
+    if(u>0&&(u<30||(rows.length>=5&&u<med*0.2)))add(r,'cepat');
+    if((+r.vi||0)>=3)add(r,'langgar');
+    if(r.sid||r.name){const k=r.sid||low(r.name)+'|'+low(r.no)+'|'+low(r.school);(grp.get(k)||grp.set(k,[]).get(k)).push(r)}
+  }
+  for(const g of grp.values())if(g.length>1){
+    const best=g.reduce((b,r)=>{const a=+r.score||0,c=+b.score||0;return a>c||(a===c&&String(r.taken)>String(b.taken))?r:b});
+    for(const r of g)if(r!==best)add(r,'ganda');
+  }
+  return fl;
+}
+function codeStats(act){
+  const sc=act.map(r=>+r.score||0),us=act.map(r=>+r.d?.used||0).filter(x=>x>0);
+  return {n:act.length,avg:avgOf(sc),max:sc.length?Math.max(...sc):0,min:sc.length?Math.min(...sc):0,med:medianOf(sc),time:avgOf(us),
+    bins:[[0,59],[60,69],[70,79],[80,89],[90,100]].map(([a,b])=>({lab:a+'–'+b,n:sc.filter(x=>x>=a&&x<b+1).length}))};
+}
+/* analisis per soal dari jawaban semua peserta */
+function qStats(act){
+  const m=new Map(),sec=new Map();
+  for(const r of act)for(const it of (r.d?.items||[])){
+    const id=itId(it);let s=m.get(id);
+    if(!s){s={id,t:it.t,sec:itLab(it),ord:+(it.i||it.n)||0,x:it.x||'',k:it.k||'',right:0,wrong:0,blank:0,ans:new Map()};m.set(id,s);if(!sec.has(it.t))sec.set(it.t,sec.size)}
+    if(it.ok)s.right++;else if(!it.a)s.blank++;else{s.wrong++;s.ans.set(it.a,(s.ans.get(it.a)||0)+1)}
+  }
+  const arr=[...m.values()].sort((a,b)=>sec.get(a.t)-sec.get(b.t)||a.ord-b.ord);
+  arr.forEach((s,i)=>{s.no=i+1;s.tot=s.right+s.wrong+s.blank;s.pct=s.tot?Math.round(s.right/s.tot*100):0;let top=null;for(const [a,c] of s.ans)if(!top||c>top[1])top=[a,c];s.top=top});
+  return arr;
+}
+const flagText=(fl,id)=>(fl.get(id)||[]).filter(k=>FLAG_TXT[k]).map(k=>FLAG_TXT[k]);
+const sttText=r=>r.st==='dq'?'Diskualifikasi':r.st==='done'?'Selesai':r.st?'Berjalan':'Selesai';
+const byText=d=>Object.values(d.by||{}).map(b=>`${b.name||TYPE[b.type]||''}: ${fmt(round(b.got/b.max*100))}`).join(' · ');
+
+/* ---------- CSV ---------- */
+const csvCell=(v,txt)=>{v=String(v??'');if(txt&&/^[=+\-@]/.test(v))v="'"+v;return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csvNilai(rows,fl){
+  const head=['Tanggal','Jam','Kode Ujian','Nama','No. Absen','Sekolah / Universitas / Institusi','Nilai','Benar','Salah','Kosong','Jumlah Soal','Nilai per Test / Tipe','Durasi (menit:detik)','Waktu Habis Otomatis','Status Ujian','Pelanggaran','Catatan'];
+  const by=d=>Object.entries(d.by||{}).map(([k,b])=>`${b.name||TYPE[k]||k}: ${fmt(round(b.got/b.max*100))}`).join(' | ');
+  const L=[head.map(h=>csvCell(h)).join(';')];
+  for(const r of rows){
+    const d=r.d||{};
+    L.push([tgl(r.taken),jam(r.taken),csvCell(r.code,1),csvCell(r.name,1),csvCell(r.no,1),csvCell(r.school,1),fmt(r.score),d.right??'',d.wrong??'',d.blank??'',d.n??'',csvCell(by(d)),durText2(d.used),d.auto?'ya':'tidak',r.st==='dq'?'didiskualifikasi':'selesai',r.vi??'',csvCell(flagText(fl,r.id).join('; '))].join(';'));
+  }
+  return '\ufeff'+L.join('\r\n');
+}
+/* satu baris per peserta, satu kolom per soal berisi jawaban peserta; di bawahnya kunci dan persen benar */
+function csvJawaban(rows,items){
+  const head=['Nama','No. Absen','Sekolah / Universitas / Institusi','Nilai',...items.map(s=>'Soal '+s.no)];
+  const L=[head.map(h=>csvCell(h)).join(';')];
+  for(const r of rows){
+    const mp=new Map((r.d?.items||[]).map(it=>[itId(it),it]));
+    L.push([csvCell(r.name,1),csvCell(r.no,1),csvCell(r.school,1),fmt(r.score),...items.map(s=>{const it=mp.get(s.id);return it?csvCell(it.a||'(kosong)',1):'-'})].join(';'));
+  }
+  L.push(['Kunci jawaban','','','',...items.map(s=>csvCell(s.k,1))].join(';'));
+  L.push(['% benar','','','',...items.map(s=>s.pct+'%')].join(';'));
+  L.push(['Teks soal','','','',...items.map(s=>csvCell(s.x,1))].join(';'));
+  return '\ufeff'+L.join('\r\n');
 }
 
-/* hasil ujian semua akun guru / orang tua / dosen (Admin, khusus cetak) */
-const OWR={loaded:false,loading:false,err:'',rows:[]};
-async function loadOwRes(){
-  OWR.loading=true;
-  try{OWR.rows=await api('cat_admin_owner_results',{p_token:TOKEN});OWR.loaded=true}
-  catch(e){if(e?.message==='sesi_habis'){apiFail(e);OWR.loading=false;return}OWR.err='Gagal memuat hasil. '+errText(e)}
-  OWR.loading=false;if(sheetOpen('owres'))redraw();
+/* ---------- cetak PDF ---------- */
+function printCode(cfg,code,rows,items,fl,o){
+  document.getElementById('prnrep')?.remove();
+  const sc=rows.map(r=>+r.score||0),st=codeStats(rows),who=SESS?.p?.nick||SESS?.p?.name||'';
+  const kolom=a=>{const t=a;t.querySelectorAll('tr').forEach(tr=>[...tr.children].slice(2).forEach(c=>c.classList.add('c')));return t};
+  const head=el('div',{class:'prn-top'},el('div',{class:'prn-app'},'Computerized Adaptive Testing (CAT)'),el('h1',{},`${cfg.title||'Laporan Hasil Ujian'} · Kode ${code}`),
+    el('div',{class:'prn-meta'},`Dicetak ${now()}${who?' oleh '+who:''} · ${rows.length} peserta${o.regOnly?' · hanya anak terdaftar':''}${o.hidden?` · ${o.hidden} data disembunyikan tidak disertakan`:''}`),
+    sc.length?el('div',{class:'prn-meta'},`Rata-rata ${fmt(round(st.avg))} · Median ${fmt(round(st.med))} · Tertinggi ${fmt(st.max)} · Terendah ${fmt(st.min)}${st.time?' · Rata-rata waktu '+durText2(Math.round(st.time)):''}`):'');
+  const rekap=prnTable(['No','Nama','No. Absen','Sekolah / Universitas / Institusi','Tanggal','Benar','Salah','Kosong','Durasi','Nilai','Keterangan'],
+    rows.map((r,i)=>[i+1,r.name,r.no||'-',r.school||'-',tgl(r.taken)+' '+jam(r.taken).slice(0,5),r.d?.right??'',r.d?.wrong??'',r.d?.blank??'',durText2(r.d?.used),fmt(r.score),
+      [r.owner?'Akun: '+r.owner:'',r.st==='dq'?'Diskualifikasi':'',byText(r.d||{})].filter(Boolean).join(' · ')]));
+  const parts=[head,el('h2',{},'Rekap nilai'),rekap];
+  if(o.matrix&&items.length){
+    parts.push(el('h2',{},'Rekap jawaban per soal'),el('div',{class:'prn-meta'},'✔ benar · ✘ salah · – tidak dijawab'));
+    for(let i=0;i<items.length;i+=28){
+      const part=items.slice(i,i+28);
+      const t=prnTable(['No','Nama',...part.map(s=>String(s.no)),'Nilai'],rows.map((r,k)=>{
+        const mp=new Map((r.d?.items||[]).map(it=>[itId(it),it]));
+        return [k+1,r.name,...part.map(s=>{const it=mp.get(s.id);return !it?'':it.ok?'✔':it.a?'✘':'–'}),fmt(r.score)]}));
+      parts.push(kolom(t));
+    }
+  }
+  if(o.analysis&&items.length){
+    parts.push(el('h2',{},'Analisis per soal'),
+      prnTable(['No','Soal','Teks soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,s.sec+' '+(s.ord||''),s.x,s.right,s.wrong,s.blank,s.pct+'%',s.top?`${s.top[0]} (${s.top[1]})`:'-'])));
+  }
+  if(o.detail)for(const r of rows)parts.push(el('div',{class:'prn-det'},el('h2',{},`${r.name} · No. ${r.no||'-'} · ${r.school||'-'} · Nilai ${fmt(r.score)}`),
+    el('div',{class:'prn-meta'},`Kode ${r.code} · ${tgl(r.taken)} ${jam(r.taken)} · Benar ${r.d?.right??0}, Salah ${r.d?.wrong??0}, Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}`),
+    (r.d?.items||[]).length?prnTable(['Soal','Teks soal','Jawaban','Kunci','Hasil'],r.d.items.map(x=>[`${itLab(x)} ${x.n}`,x.x||'',x.a||'(kosong)',x.k,x.ok?'Benar':'Salah'])):''));
+  parts.push(el('div',{class:'prn-sign'},el('div',{},'Dibuat oleh',el('br'),el('b',{},who)),el('div',{},'Tanda tangan',el('br'),el('span',{class:'prn-line'}))));
+  prnStart(el('div',{id:'prnrep'},...parts),true);
 }
-function tabOwnerResults(){
-  const g=gate(OWR,loadOwRes,'hasil ujian semua akun');if(g)return g;
-  const cfg={file:'Hasil_Ujian_Semua_Akun',title:'Laporan Hasil Ujian Semua Akun',rows:()=>OWR.rows,
-    async setDel(ids,del){ids.forEach(id=>{const r=OWR.rows.find(x=>x.id===id);if(r)r.del=del})},
-    async delAll(del,code){OWR.rows.forEach(r=>{if((!code||r.code===code)&&r.del!==del)r.del=del})},
-    async reload(){OWR.loaded=false;OWR.err='';try{OWR.rows=await api('cat_admin_owner_results',{p_token:TOKEN});OWR.loaded=true}catch(e){apiFail(e,'Gagal memuat. ')}}};
-  return [card('Hasil ujian semua akun',el('p',{class:'mut'},'Hasil ujian dari akun guru, orang tua, dan dosen. Menghapus di sini hanya menyaring daftar di layar ini; data di akun pemiliknya tidak berubah.'),resultsPanel(cfg,RVS.ow))];
+
+/* ---------- tampilan layar ---------- */
+function resultsPanel(cfg,vs){
+  vs.sel??=new Set();vs.opt??={};
+  const box=el('div'),base=()=>cfg.rows().filter(finished);
+  const klOf=r=>((typeof STU!=='undefined'&&STU.list)||[]).find(s=>s.id===r.sid)?.subs||[],gNm=id=>((typeof STU!=='undefined'&&STU.subs)||[]).find(g=>g.id===id)?.name||'';
+  const act=async fn=>{await fn();draw()};
+  const reloadBtn=()=>btn('⟳ Muat ulang',()=>act(()=>cfg.reload()),{id:'rs-reload'});
+  const today=()=>new Date().toISOString().slice(0,10);
+
+  /* daftar kode */
+  function overview(){
+    const all=base(),codes=[...new Set(all.map(r=>r.code))];
+    if(!codes.length)return [el('p',{class:'mut',id:'rs-empty'},'Belum ada data.'),el('div',{class:'row'},reloadBtn())];
+    const info=codes.map(c=>{const rs=all.filter(r=>r.code===c),a=rs.filter(r=>!r.del),fl=flagRows(a);
+      return {c,n:a.length,hid:rs.length-a.length,st:codeStats(a),bad:[...fl.values()].filter(x=>x.some(k=>FLAG_TXT[k])).length,last:Math.max(...rs.map(r=>+new Date(r.taken)||0))}}).sort((a,b)=>b.last-a.last);
+    const SORTS={new:'Terbaru',old:'Terlama',az:'Kode A–Z',za:'Kode Z–A',many:'Peserta terbanyak',avg:'Rata-rata tertinggi',bad:'Perlu dicek dulu'};
+    const ov=vs.ov||(vs.ov={q:'',sort:'new',only:''});
+    const cmpC=(a,b)=>String(a.c).localeCompare(String(b.c),'id',{numeric:true});
+    const sorters={new:(a,b)=>b.last-a.last,old:(a,b)=>a.last-b.last,az:cmpC,za:(a,b)=>cmpC(b,a),many:(a,b)=>b.n-a.n||cmpC(a,b),avg:(a,b)=>(b.n?b.st.avg:-1)-(a.n?a.st.avg:-1)||cmpC(a,b),bad:(a,b)=>b.bad-a.bad||b.last-a.last};
+    const listBox=el('div',{id:'rs-codes'}),hint=el('p',{class:'mut',id:'rs-hint'});
+    function drawCodes(){
+      const q=low(ov.q||'');
+      const f=info.filter(x=>(!q||low(x.c).includes(q))&&(!ov.only||(ov.only==='bad'?x.bad>0:ov.only==='hid'?x.hid>0:ov.only==='empty'?x.n===0:true))).sort(sorters[ov.sort]||sorters.new);
+      hint.textContent=f.length===info.length?`${info.length} kode ujian. Pilih satu kode untuk melihat semua peserta, jawaban, analisis soal, dan mencetak laporannya.`:`Menampilkan ${f.length} dari ${info.length} kode ujian.`;
+      listBox.replaceChildren(...(f.length?f.map(x=>el('div',{class:'item codecard','data-code':x.c},
+        el('div',{style:'flex:1;min-width:12rem'},el('div',{},el('b',{},'Kode '+x.c)),
+          el('div',{class:'mut'},x.n?`${x.n} peserta · rata-rata ${fmt(round(x.st.avg))} · tertinggi ${fmt(x.st.max)} · terendah ${fmt(x.st.min)}`:'Belum ada peserta aktif'),
+          el('div',{class:'mut'},`Terakhir ${tgl(x.last)}${x.hid?` · ${x.hid} disembunyikan`:''}`),
+          x.bad?el('div',{},el('span',{class:'pill warn'},`⚠ ${x.bad} data perlu dicek`)):''),
+        btn('Buka laporan',()=>{vs.code=x.c;vs.limit=100;vs.sel.clear();draw();box.scrollIntoView?.({block:'start'})},{class:'pri rs-open'}))):[el('p',{class:'mut',id:'rs-none'},'Tidak ada kode yang cocok.')]));
+    }
+    const tools=el('div',{class:'row'},
+      el('input',{type:'text',id:'rc-q',placeholder:'Cari kode ujian','aria-label':'Cari kode',autocomplete:'off',value:ov.q||'',oninput:e=>{ov.q=e.target.value;drawCodes()}}),
+      el('select',{id:'rc-sort','aria-label':'Urutkan kode',onchange:e=>{ov.sort=e.target.value;drawCodes()}},...Object.entries(SORTS).map(([k,t])=>el('option',{value:k,selected:k===ov.sort},t))),
+      el('select',{id:'rc-only','aria-label':'Tampilkan',onchange:e=>{ov.only=e.target.value;drawCodes()}},...[['','Semua kode'],['bad','Ada data perlu dicek'],['hid','Ada yang disembunyikan'],['empty','Belum ada peserta aktif']].map(([k,t])=>el('option',{value:k,selected:k===ov.only},t))));
+    drawCodes();
+    return [hint,tools,listBox,
+      el('div',{class:'row'},btn('⬇ CSV semua kode',()=>{const rows=all.filter(r=>!r.del);if(!rows.length)return toast('Belum ada data untuk diunduh.');
+        const fl=new Map();for(const c of codes)for(const [k,v] of flagRows(rows.filter(r=>r.code===c)))fl.set(k,v);
+        save(`${cfg.file}_semua_kode_${today()}.csv`,csvNilai(rows,fl))},{id:'rs-csv-all'}),reloadBtn())];
+  }
+
+  /* satu kode */
+  function codeView(){
+    const code=vs.code;
+    const sel=el('select',{id:'rs-sort','aria-label':'Urutkan',onchange:e=>{vs.sort=e.target.value;vs.limit=100;drawList()}},...['new','old','az','za','hi','lo'].map(k=>el('option',{value:k,selected:k===(vs.sort||'new')},SORT_LAB[k])));
+    const q=el('input',{type:'text',id:'rs-q',placeholder:'Cari nama, nomor, atau sekolah',autocomplete:'off','aria-label':'Cari',value:vs.q||'',oninput:e=>{vs.q=e.target.value;vs.limit=100;drawList()}});
+    const selKl=el('select',{id:'rs-kelas','aria-label':'Grup',onchange:e=>{vs.kelas=e.target.value;vs.limit=100;drawList()}});
+    const ks=[...new Set(base().filter(r=>r.code===code).flatMap(klOf))].sort(cmpT);
+    if(vs.kelas&&vs.kelas!=='-'&&!ks.includes(vs.kelas))vs.kelas='';
+    selKl.replaceChildren(el('option',{value:''},'Semua '+KT().P.toLowerCase()),...ks.map(k=>el('option',{value:k,selected:k===vs.kelas},gNm(k)||k)),el('option',{value:'-',selected:vs.kelas==='-'},'Tanpa '+KT().P.toLowerCase()));
+    const chk=(id,label,cur,fn)=>el('label',{class:'check'},el('input',{type:'checkbox',id,checked:!!cur,onchange:e=>fn(e.target.checked)}),' '+label);
+    const head=el('div'),top=el('div'),listBox=el('div');
+    const regChk=cfg.regOnly?(vs.opt.reg??=true,chk('rs-preg','Hanya anak terdaftar (masuk dengan password) untuk cetak dan CSV',vs.opt.reg,v=>{vs.opt.reg=v;drawList()})):'';
+    const keyOf=r=>(r.sid||low(r.name)+'|'+low(r.no));
+    const rowsCode=()=>base().filter(r=>r.code===code);
+    const activeAll=()=>rowsCode().filter(r=>!r.del);
+    const filtered=()=>{let f=rowsCode().filter(r=>(!vs.q||low(`${r.name} ${r.no} ${r.school}`).includes(low(vs.q)))&&(!vs.kelas||(vs.kelas==='-'?!klOf(r).length:klOf(r).includes(vs.kelas))));
+      if(vs.best){const top=new Map();for(const r of f.filter(r=>!r.del)){const k=keyOf(r),o=top.get(k);if(!o||(+r.score||0)>(+o.score||0))top.set(k,r)}f=f.filter(r=>r.del||top.get(keyOf(r))===r)}
+      return sortBy(f,vs.sort||'new',{name:r=>r.name,time:r=>r.taken,score:r=>r.score})};
+    const outRows=()=>{let r=filtered().filter(x=>!x.del);if(regChk&&vs.opt.reg)r=r.filter(x=>x.reg);return [...r].sort((a,b)=>String(a.name).localeCompare(String(b.name),'id'))};
+
+    function drawTop(){
+      const a=activeAll(),st=codeStats(a),fl=flagRows(a),bad=a.filter(r=>flagText(fl,r.id).length),hid=rowsCode().length-a.length;
+      const reasons={};for(const r of bad)for(const t of flagText(fl,r.id))reasons[t]=(reasons[t]||0)+1;
+      const mx=Math.max(1,...st.bins.map(b=>b.n));
+      top.replaceChildren(
+        el('div',{class:'row'},btn('← Semua kode',()=>{vs.code='';vs.sel.clear();draw()},{id:'rs-back'}),el('h2',{style:'margin:0'},'Kode '+code)),
+        a.length?el('div',{class:'stats',id:'rs-stats'},...[['Peserta',a.length],['Rata-rata',fmt(round(st.avg))],['Median',fmt(round(st.med))],['Tertinggi',fmt(st.max)],['Terendah',fmt(st.min)],...(st.time?[['Waktu rata-rata',durText2(Math.round(st.time))]]:[])]
+          .map(([t,v])=>el('div',{class:'stat'},el('b',{},String(v)),t))):el('p',{class:'mut'},'Belum ada peserta aktif untuk kode ini.'),
+        a.length?el('div',{class:'hist',id:'rs-hist'},...st.bins.map(b=>el('div',{class:'hbar'},el('span',{class:'hl'},b.lab),el('i',{style:`width:${Math.round(b.n/mx*100)}%`}),el('span',{class:'mut'},String(b.n))))):'',
+        hid?el('p',{class:'mut',id:'rs-hidden'},`${hid} data disembunyikan (tidak ikut dihitung, dicetak, atau diunduh).`):'',
+        bad.length?el('div',{class:'warnbox',id:'rs-anom'},el('b',{},`⚠ ${bad.length} data ditandai tidak wajar`),
+          el('ul',{},...Object.entries(reasons).map(([t,n])=>el('li',{},`${t}: ${n}`))),
+          el('div',{class:'row'},btn(`Pilih yang ditandai (${bad.length})`,()=>{bad.forEach(r=>vs.sel.add(r.id));drawList()},{id:'rs-pick-bad'}),
+            btn(`Sembunyikan yang ditandai (${bad.length})`,()=>ask('Sembunyikan data yang ditandai?',`${bad.length} data tidak wajar akan disembunyikan dari laporan kode ${code}. Bisa dipulihkan lagi.`,'Sembunyikan',()=>act(async()=>{await cfg.setDel(bad.map(r=>r.id),true);vs.sel.clear()})),{id:'rs-hide-bad',class:'red'}))):'');
+    }
+    function drawList(){
+      const f=filtered(),on=f.filter(r=>!r.del),off=f.filter(r=>r.del),show=vs.showDel?f:on,shown=show.slice(0,vs.limit),fl=flagRows(activeAll());
+      const picked=[...vs.sel].filter(id=>rowsCode().some(r=>r.id===id)),pOn=picked.filter(id=>!rowsCode().find(r=>r.id===id).del),pOff=picked.filter(id=>rowsCode().find(r=>r.id===id).del);
+      const items=qStats(outRows()),rows=outRows();
+      const pm=el('input',{type:'checkbox',id:'rs-pmat',checked:!!vs.opt.matrix,onchange:e=>vs.opt.matrix=e.target.checked}),
+        pa=el('input',{type:'checkbox',id:'rs-pana',checked:!!vs.opt.analysis,onchange:e=>vs.opt.analysis=e.target.checked}),
+        pd=el('input',{type:'checkbox',id:'rs-pdet',checked:!!vs.opt.detail,onchange:e=>vs.opt.detail=e.target.checked});
+      const guard=()=>{if(!rows.length){toast(regChk&&vs.opt.reg?'Tidak ada data anak terdaftar. Hilangkan centang "Hanya anak terdaftar" atau cek datanya.':'Belum ada data untuk diproses.');return false}return true};
+      const fileOf=s=>`${cfg.file}_${safeName(code)}_${s}${today()}.csv`;
+      listBox.replaceChildren(
+        el('p',{class:'mut',id:'rs-count'},`${on.length} data aktif${off.length?` · ${off.length} disembunyikan`:''}`),
+        el('div',{class:'prnopt'},chk('rs-del','Tampilkan yang disembunyikan',vs.showDel,v=>{vs.showDel=v;vs.limit=100;drawList()}),chk('rs-best','Hanya nilai tertinggi tiap peserta',vs.best,v=>{vs.best=v;vs.limit=100;drawList()}),regChk),
+        el('div',{class:'row',id:'rs-bulk'},
+          btn('Pilih semua yang tampil',()=>{shown.forEach(r=>vs.sel.add(r.id));drawList()},{id:'rs-pick-all'}),
+          btn('Kosongkan pilihan',()=>{vs.sel.clear();drawList()},{id:'rs-pick-none',disabled:!picked.length}),
+          btn(`Sembunyikan terpilih (${pOn.length})`,()=>act(async()=>{await cfg.setDel(pOn,true);vs.sel.clear()}),{id:'rs-hide-sel',class:'red',disabled:!pOn.length}),
+          btn(`↩ Pulihkan terpilih (${pOff.length})`,()=>act(async()=>{await cfg.setDel(pOff,false);vs.sel.clear()}),{id:'rs-restore-sel',disabled:!pOff.length})),
+        el('div',{class:'prnopt'},el('b',{},'Isi laporan cetak: '),el('span',{class:'mut'},'rekap nilai (selalu)'),el('label',{class:'check'},pm,' matriks benar/salah'),el('label',{class:'check'},pa,' analisis per soal'),el('label',{class:'check'},pd,' rincian jawaban tiap peserta')),
+        el('div',{class:'prnopt'},el('span',{class:'mut'},'Data yang disembunyikan tidak ikut tercetak maupun terunduh.')),
+        el('div',{class:'row'},
+          btn('🖨 Cetak / PDF',()=>{if(!guard())return;printCode(cfg,code,rows,items,fl,{matrix:vs.opt.matrix,analysis:vs.opt.analysis,detail:vs.opt.detail,regOnly:!!(regChk&&vs.opt.reg),hidden:rowsCode().filter(r=>r.del).length})},{id:'rs-print',class:'pri'}),
+          btn('⬇ CSV nilai',()=>{if(!guard())return;save(fileOf(''),csvNilai(rows,fl))},{id:'rs-csv',class:'pri'}),
+          btn('⬇ CSV jawaban per soal',()=>{if(!guard())return;save(fileOf('jawaban_'),csvJawaban(rows,items))},{id:'rs-csv-jwb',class:'pri'})),
+        el('div',{class:'row'},
+          btn(`↩ Pulihkan semua (${rowsCode().filter(r=>r.del).length})`,()=>ask('Pulihkan semua data?',`${rowsCode().filter(r=>r.del).length} data yang disembunyikan pada kode ${code} akan muncul lagi.`,'Pulihkan',()=>act(()=>cfg.delAll(false,code))),{id:'rs-restoreall',disabled:!rowsCode().some(r=>r.del)}),
+          cfg.purge&&btn(`🧹 Buang permanen (${rowsCode().filter(r=>r.del).length})`,()=>ask('Buang permanen?',`${rowsCode().filter(r=>r.del).length} data yang disembunyikan pada kode ${code} akan dibuang dan TIDAK bisa dikembalikan.`,'Buang permanen',()=>act(()=>cfg.purge(code))),{id:'rs-purge',class:'red',disabled:!rowsCode().some(r=>r.del)}),
+          reloadBtn()),
+        ...(shown.length?shown.map(r=>{
+          const open=vs.open.has(r.id),fts=flagText(fl,r.id),its=r.d?.items||[];
+          return el('div',{class:'item resrow'+(r.del?' deleted':''),'data-id':r.id},
+            el('label',{class:'rs-pick','aria-label':'Pilih '+r.name},el('input',{type:'checkbox',checked:vs.sel.has(r.id),onchange:e=>{e.target.checked?vs.sel.add(r.id):vs.sel.delete(r.id);drawList()}})),
+            el('div',{style:'flex:1;min-width:11rem'},
+              el('div',{},el('b',{},r.name),el('span',{class:'mut'},r.sid?(r.school?` · ${r.school}`:''):` · No. ${r.no||'-'} · ${r.school||'-'}`),r.del&&el('span',{class:'pill'},' disembunyikan'),cfg.badge?.(r)),
+              el('div',{class:'mut'},`${tgl(r.taken)} ${jam(r.taken)} · benar ${r.d?.right??0}, salah ${r.d?.wrong??0}, kosong ${r.d?.blank??0} · ${durText2(r.d?.used)}`),
+              fts.length?el('div',{},...fts.map(t=>el('span',{class:'pill warn'},'⚠ '+t))):''),
+            el('b',{class:'resscore'},fmt(r.score)),
+            el('div',{class:'row'},btn(open?'Tutup rincian':'Rincian',()=>{open?vs.open.delete(r.id):vs.open.add(r.id);drawList()},{class:'rs-detail'}),
+              r.del?btn('↩ Pulihkan',()=>act(()=>cfg.setDel([r.id],false)),{class:'rs-restore'}):btn('Sembunyikan',()=>act(()=>cfg.setDel([r.id],true)),{class:'red rs-del'}),...(cfg.rowExtra?.(r,act)||[])),
+            open&&el('div',{style:'flex-basis:100%'},el('div',{class:'resdetail'},
+              r.st&&el('div',{class:'mut'},`Status: ${sttText(r).toLowerCase()} · pelanggaran ${r.vi??0}${r.why?' · '+r.why:''}`),
+              el('div',{class:'mut'},`Benar ${r.d?.right??0} · Salah ${r.d?.wrong??0} · Kosong ${r.d?.blank??0} · Durasi ${durText2(r.d?.used)}${r.d?.auto?' · waktu habis':''}`),
+              its.length?table(['Soal','Teks soal','Jawaban','Kunci','Hasil'],its.map(x=>[`${itLab(x)} ${x.n}`,x.x||'',x.a||'(kosong)',x.k,x.ok?'✔ benar':'✘ salah'])):el('p',{class:'mut'},'Tidak ada rincian jawaban.'))));
+        }):[el('p',{class:'mut',id:'rs-empty'},'Belum ada data.')]),
+        show.length>shown.length?el('p',{},btn(`Tampilkan lebih banyak (${show.length-shown.length})`,()=>{vs.limit+=100;drawList()},{id:'rs-more'})):'',
+        items.length?el('details',{class:'card itemstat',id:'rs-items',open:!!vs.opt.itemsOpen,ontoggle:e=>{vs.opt.itemsOpen=e.target.open}},el('summary',{},`Analisis per soal (${items.length} soal)`),
+          el('p',{class:'mut'},'Persen benar dihitung dari peserta yang tampil dan tidak disembunyikan. Soal dengan persen benar di bawah 40% ditandai sulit.'),
+          table(['No','Soal','Benar','Salah','Kosong','% benar','Jawaban salah terbanyak'],items.map(s=>[s.no,el('div',{},el('b',{},s.sec+' '+(s.ord||'')),el('div',{class:'mut'},s.x)),s.right,s.wrong,s.blank,el('b',{style:s.pct<40?'color:var(--no)':s.pct>=75?'color:var(--ok)':''},s.pct+'%'+(s.pct<40?' · sulit':'')),s.top?`${s.top[0]} (${s.top[1]}×)`:'-']))):'');
+    }
+    box.replaceChildren(top,el('div',{class:'grid g2'},el('div',{},el('label',{for:'rs-q'},'Cari'),q),el('div',{},el('label',{for:'rs-sort'},'Urutkan'),sel),el('div',{hidden:!ks.length||SESS.role==='admin'},el('label',{for:'rs-kelas'},KT().P),selKl)),listBox);
+    drawTop();drawList();
+  }
+  function draw(){
+    const codes=new Set(base().map(r=>r.code));if(vs.code&&!codes.has(vs.code)){vs.code='';vs.sel.clear()}
+    if(vs.code)codeView();else box.replaceChildren(...overview());
+  }
+  draw();
+  return box;
 }
 
 /* ===== akun murid: Murid -> Guru/Orang Tua/Dosen -> Admin ===== */
@@ -4173,10 +4343,10 @@ async function onResult(){
   onStop();exitFs();
   onReport(res,sav);
 }
-function onReport(res,sav){
+function onReport(res,sav,back){
   const meta=el('div',{class:'mut'},[res.name,res.no&&'No. '+res.no,res.school].filter(Boolean).join(' · ')),sub=el('div',{class:'mut'},`${res.title} · Kode ${res.code}`);
   let card1;
-  if(res.phase==='dq')card1=el('div',{class:'card',style:'text-align:center',id:'on-dq'},meta,sub,el('div',{style:'font-size:3rem;margin-top:.6rem'},'⛔'),el('h2',{},'Kamu didiskualifikasi'),el('p',{},res.reason||''),el('p',{class:'mut'},'Jawaban yang sudah masuk tersimpan. Hubungi pengawas atau guru.'));
+  if(res.phase==='dq')card1=el('div',{class:'card',style:'text-align:center',id:'on-dq'},meta,sub,el('div',{style:'font-size:3rem;margin-top:.6rem'},'⛔'),el('h2',{},back?'Peserta didiskualifikasi':'Kamu didiskualifikasi'),el('p',{},res.reason||''),el('p',{class:'mut'},'Jawaban yang sudah masuk tersimpan. Hubungi pengawas atau guru.'));
   else if(!res.showScore)card1=el('div',{class:'card',style:'text-align:center',id:'on-sent'},meta,sub,el('div',{style:'font-size:3rem;margin-top:.6rem'},'✅'),el('p',{},el('b',{},'Jawabanmu sudah terkirim.')),el('p',{class:'mut'},'Nilai tidak ditampilkan di sini. Hasilnya dilihat oleh pengawas atau guru.'));
   else{
     const kk=res.kkm?.all??75,pass=res.score>=kk;
@@ -4192,9 +4362,9 @@ function onReport(res,sav){
   const filter=f=>revs.forEach(e=>e.hidden=f!=='all'&&e.dataset.ok!==f);
   page('Hasil Ujian Online',card1,
     res.review_pending&&msg('warn',`Pembahasan tersedia setelah ujian ditutup (${fmtWib(res.close)}). Buka lagi menu Ujian Online di perangkat ini.`),
-    el('div',{class:'row'},btn('Selesai',()=>{if(!res.review_pending)store.del(OKEY);goto('home')},{class:'pri',id:'on-done'}),
+    el('div',{class:'row'},btn(back?'Kembali':'Selesai',()=>{if(back)return back();if(!res.review_pending)store.del(OKEY);goto('home')},{class:'pri',id:'on-done'}),
       revs.length>0&&btn('Salah saja',()=>filter('0')),revs.length>0&&btn('Benar saja',()=>filter('1')),revs.length>0&&btn('Semua',()=>filter('all'))),...revs);
-  scrollTo(0,0);
+  addBack(back);scrollTo(0,0);
 }
 
 /* ===== pembuat ujian online ===== */
@@ -4332,7 +4502,7 @@ function tabOnResults(mode){
       return [r.st==='dq'&&btn('Pulihkan +5 mnt',()=>ctl('restore',5,'Peserta dipulihkan.'),{class:'rs-fix'}),
         (r.st==='running')&&btn('+5 menit',()=>ctl('extend',5,'Waktu ditambah 5 menit.'),{class:'rs-ext'}),
         btn('Reset',()=>ask('Reset peserta?',`${r.name} bisa mengerjakan ulang dari awal. Jawaban dan nilai sebelumnya dihapus permanen.`,'Reset',()=>ctl('reset',0,'Peserta direset.')),{class:'red rs-reset'})].filter(Boolean)}};
-  return [card('Peserta ujian online',el('p',{class:'mut'},mode==='acct'?'Peserta ujian online buatan Admin yang masuk dengan akun. Hapus bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian online buatan Admin yang mengerjakan tanpa masuk akun. Hapus bersifat sementara: data bisa dikembalikan.':'Semua peserta ujian online yang kamu buat. Hapus bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,mode==='acct'?RVOA:mode==='guest'?RVOG:RVO))];
+  return [card('Peserta ujian online',el('p',{class:'mut'},mode==='acct'?'Peserta ujian online buatan Admin yang masuk dengan akun. Sembunyikan bersifat sementara: data bisa dikembalikan.':mode==='guest'?'Peserta ujian online buatan Admin yang mengerjakan tanpa masuk akun. Sembunyikan bersifat sementara: data bisa dikembalikan.':'Semua peserta ujian online yang kamu buat. Sembunyikan bersifat sementara. Reset menghapus permanen supaya peserta bisa mengulang.'),resultsPanel(cfg,mode==='acct'?RVOA:mode==='guest'?RVOG:RVO))];
 }
 
 /* ===== pantauan langsung (pembuat ujian & admin) ===== */
