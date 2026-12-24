@@ -414,6 +414,9 @@ html[data-layout=portrait] .wrap .tiles.home button.pri{font-size:var(--t-title)
 button.dim{opacity:.45}
 
 .sak-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.sak-stat{margin:0}.sak-stat .mut{font-size:.85rem}
+
+.lockbtn,.lockbtn:disabled{background:#9ca3af!important;border-color:#9ca3af!important;color:#fff!important;opacity:1;cursor:not-allowed}
+.lockrow{opacity:.85}
 </style>
 </head>
 <body>
@@ -930,6 +933,10 @@ function launch(who,dur,kkm,shQ,shO){
 /* ---------- pengaturan ujian (ditetapkan orang tua) ---------- */
 const examSet=x=>({dur:{},kkm:{},shQ:false,shO:false,kkmOn:true,showScore:true,showReview:false,...x.set});
 const examOpts=set=>({kkmOn:set.kkmOn!==false,showScore:set.showScore!==false,showReview:set.showScore!==false&&!!set.showReview});
+/* aturan "nilai disembunyikan": hanya berlaku untuk murid pada hasil dari kode guru. Guru, orang tua dan Admin tetap melihat semuanya. */
+const stuCode=r=>isStu()&&!!r.code;
+const hideSc=r=>stuCode(r)&&r.opts?.showScore===false;
+const hideRv=r=>stuCode(r)&&(r.kind==='ujian'?!(r.opts?.showScore!==false&&r.opts?.showReview):(r.opts?.showScore===false||r.opts?.showReview===false));
 const examDur=(set,t)=>set.dur[t]??30, examKkm=(set,t)=>set.kkm[t]??75;
 /* berapa kali murid ini sudah mengerjakan kode tertentu (termasuk yang belum terkirim) */
 let TRYR=[];
@@ -1171,13 +1178,17 @@ function upgradeWrong(){
 }
 function wrongPage(){
   if(!canSave)return needLogin('Latihan Soal Salah');
+  const H=new Set(DB.history.filter(hideRv).map(h=>h.id));
+  const itHid=it=>{const o=it.ev.filter(e=>!e[1]&&e[2]);return o.length>0&&o.every(e=>H.has(e[0]))};
   const kids=Object.values(DB.wrong).filter(w=>activeItems(w).length);
   page('Latihan Soal Salah',el('p',{class:'mut'},'Soal keluar dari daftar setelah dijawab benar 2 kali berturut-turut.'),
     !kids.length&&card('',el('p',{},'Belum ada soal yang salah. 🎉')),
-    ...kids.map(w=>{const items=activeItems(w),subs=[...new Set(items.map(i=>i.subject))];
+    ...kids.map(w=>{const all=activeItems(w),items=all.filter(i=>!itHid(i)),lock=all.filter(itHid),subs=[...new Set(items.map(i=>i.subject))],lsubs=[...new Set(lock.map(i=>i.subject))].filter(s=>!subs.includes(s));
       return card(w.name,...subs.map(s=>{const its=items.filter(i=>i.subject===s),once=its.filter(i=>entryState(i).streak===1).length;
         return el('div',{class:'item'},el('div',{},el('b',{},s),el('div',{class:'mut'},`${its.length} soal · ${once} sudah benar 1 kali`)),
-          btn('Latih',()=>withChild(w.name,()=>startPractice({name:w.name,title:'Latihan Soal Salah',qs:shuffle(its.map(i=>i.q)),counts:true,save:canSave,origin:false,meta:{subject:s,grade:its[0].grade}})),{class:'pri'}))}))}));
+          btn('Latih',()=>withChild(w.name,()=>startPractice({name:w.name,title:'Latihan Soal Salah',qs:shuffle(its.map(i=>i.q)),counts:true,save:canSave,origin:false,meta:{subject:s,grade:its[0].grade}})),{class:'pri'}))}),
+        ...lsubs.map(s=>el('div',{class:'item lockrow'},el('div',{},el('b',{},s),el('div',{class:'mut'},'🔒 Hasilnya disembunyikan oleh guru. Jumlah dan soal salahnya tidak ditampilkan.')),
+          btn('Latih',()=>{},{disabled:'disabled',class:'lockbtn','aria-disabled':'true'}))))}));
 }
 
 /* ---------- BELAJAR: baca materi, lalu contoh soal yang dibahas ---------- */
@@ -1337,11 +1348,11 @@ function reportUjian(rec){
     o.showScore&&btn('⬇ Simpan laporan',()=>{filter('all');save(`Hasil_${rec.name}_${rec.subject}`.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,'_')+'.html',`<!DOCTYPE html><meta charset="utf-8"><title>Hasil Ujian</title><style>${document.querySelector('style').textContent}</style><div class="wrap"><h1>Hasil Ujian</h1>${card1.outerHTML}${revs.map(e=>e.outerHTML).join('')}</div>`)},{id:'savereport'}),
     window===top&&o.showScore&&btn('🖨 Cetak / PDF',()=>{filter('all');print()}),
     revs.length>0&&btn('Salah saja',()=>filter('0')),revs.length>0&&btn('Benar saja',()=>filter('1')),revs.length>0&&btn('Semua',()=>filter('all'))].filter(Boolean));
-  page('Hasil Ujian',card1,tools,...revs);
+  page(rec.kind==='ujian'?'Hasil Ujian':'Hasil Ulangan',card1,tools,...revs);
   scrollTo(0,0);
 }
 function report(rec,teacher){
-  if(rec.kind==='ujian'&&!teacher)return reportUjian(rec);
+  if((rec.kind==='ujian'&&(!teacher||stuCode(rec)))||hideSc(rec))return reportUjian(rec);
   const r=grade({qs:rec.items.map(x=>x.q),ans:rec.items.map(x=>x.a)});
   const own=t=>round(r.by[t].got/r.by[t].max*100),pass=rec.score>=rec.kkm.all;
   const kOn=rec.kind!=='ulangan'||rec.opts?.kkmOn!==false,rOn=rec.kind!=='ulangan'||rec.opts?.showReview!==false;
@@ -1363,7 +1374,7 @@ function report(rec,teacher){
       el('p',{class:'mut'},`Nilai = bobot benar (${r.got}) ÷ total bobot (${r.total}) × 100.`)));
   const tools=el('div',{class:'row',style:'margin-bottom:14px'},...[
     ...(rOn?[btn('Salah saja',()=>filter('0')),btn('Benar saja',()=>filter('1')),btn('Semua',()=>filter('all'))]:[]),
-    bad.length>0&&btn(`🔁 Latih ${bad.length} soal yang salah`,()=>startPractice({name:rec.name,title:'Latihan Soal Salah',qs:bad,counts:false,meta:rec,save:rec.saved!==false,origin:true,src:rec.id}),{class:'pri',id:'retry'}),
+    bad.length>0&&!hideRv(rec)&&btn(`🔁 Latih ${bad.length} soal yang salah`,()=>startPractice({name:rec.name,title:'Latihan Soal Salah',qs:bad,counts:false,meta:rec,save:rec.saved!==false,origin:true,src:rec.id}),{class:'pri',id:'retry'}),
     btn('⬇ Simpan laporan',()=>{filter('all');const c=body.cloneNode(true);
       save(`Hasil_${rec.name}_${rec.subject}`.replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,'_')+'.html',`<!DOCTYPE html><meta charset="utf-8"><title>Hasil CAT</title><style>${document.querySelector('style').textContent}</style><div class="wrap"><h1>Hasil ${rec.kind==='ujian'?'Ujian':'Ulangan'}</h1>${c.innerHTML}${revs.map(e=>e.outerHTML).join('')}</div>`)},{id:'dl'}),
     window===top&&btn('🖨 Cetak / PDF',()=>{filter('all');print()})].filter(Boolean));
@@ -1403,7 +1414,7 @@ function historyPage(){
   const subs=[...new Set(ofKind.map(h=>h.subject||'(tanpa nama)'))];
   if(histFilter.subject!==''&&!subs.includes(histFilter.subject))histFilter.subject='';
   const sub=h=>h.subject||'(tanpa nama)',rows=histFilter.subject?ofKind.filter(h=>sub(h)===histFilter.subject):ofKind;
-  const avg=a=>fmt(a.reduce((t,r)=>t+r.score,0)/a.length);
+  const vis=a=>a.filter(h=>!hideSc(h)),LOCK='🔒',avg=a=>{const v=vis(a);return v.length?fmt(v.reduce((t,r)=>t+r.score,0)/v.length):LOCK};
   const kindName=histFilter.kind==='ujian'?'ujian':'ulangan';
   const tabs=el('div',{class:'tabs2',role:'tablist'},KINDS.map(([k,t])=>btn(`${t} (${k==='online'?onRows.length:mine.filter(h=>isKind(h,k)).length})`,()=>{histFilter.kind=k;histFilter.subject='';historyPage()},{id:'hk-'+k,class:histFilter.kind===k?'on':'',role:'tab','aria-selected':String(histFilter.kind===k)})));
   const head=card('',el('div',{class:'grid'},select('hn','Nama',names.map(n=>[n,n]),histFilter.name,v=>{histFilter.name=v;histFilter.subject='';historyPage()}),
@@ -1425,11 +1436,11 @@ function historyPage(){
   }
   if(!rows.length)out.push(card('',el('p',{},`Belum ada hasil ${kindName} untuk ${histFilter.name}.`)));
   else{
-    if(!histFilter.subject)out.push(card('Ringkasan per mata pelajaran',table(['Mata pelajaran','Hasil','Rata-rata','Terakhir'],subs.map(s=>{const a=ofKind.filter(h=>sub(h)===s);return [s,a.length,avg(a),fmt(a.at(-1).score)]}))));
-    else out.push(card(`Grafik nilai ${kindName} · ${histFilter.subject}`,chart(rows.slice(-15)),el('p',{class:'mut'},`Rata-rata ${avg(rows)} dari ${rows.length} hasil.`)));
-    if(histFilter.subject&&topicStats(rows.flatMap(r=>r.items||[])).length>0)out.push(card('Materi (gabungan semua hasil)',topicTable(topicStats(rows.flatMap(r=>r.items||[])),rows.at(-1).kkm?.all??75)));
-    out.push(card(`Hasil ${kindName} tersimpan`,table(['Tanggal','Mata pelajaran','Kelas','Benar','Nilai',''],sortBy(rows,histFilter.sort||'new',{name:sub,time:r=>rows.indexOf(r),score:r=>r.score}).map(r=>[r.date,sub(r),r.grade??'',`${r.right}/${r.n}`,fmt(r.score),
-      el('div',{class:'row'},r.items?btn('Lihat jawaban',()=>{report(r,true)},{class:'see'}):'ringkasan saja',r.ext&&isOwner?delStuBtn(r,()=>historyPage()):'')])),
+    if(!histFilter.subject)out.push(card('Ringkasan per mata pelajaran',table(['Mata pelajaran','Hasil','Rata-rata','Terakhir'],subs.map(s=>{const a=ofKind.filter(h=>sub(h)===s);const v=vis(a);return [s,a.length,avg(a),v.length?fmt(v.at(-1).score):LOCK]}))));
+    else out.push(vis(rows).length?card(`Grafik nilai ${kindName} · ${histFilter.subject}`,chart(vis(rows).slice(-15)),el('p',{class:'mut'},`Rata-rata ${avg(rows)} dari ${vis(rows).length} hasil.`+(vis(rows).length<rows.length?` ${rows.length-vis(rows).length} hasil disembunyikan oleh guru.`:''))):card(`Nilai ${kindName} · ${histFilter.subject}`,el('p',{class:'mut'},'🔒 Nilai disembunyikan oleh guru. Hasilnya dilihat oleh guru atau orang tuamu.')));
+    const trows=vis(rows).filter(r=>!hideRv(r));if(histFilter.subject&&topicStats(trows.flatMap(r=>r.items||[])).length>0)out.push(card('Materi (gabungan semua hasil)',topicTable(topicStats(trows.flatMap(r=>r.items||[])),trows.at(-1).kkm?.all??75)));
+    out.push(card(`Hasil ${kindName} tersimpan`,table(['Tanggal','Mata pelajaran','Kelas','Benar','Nilai',''],sortBy(rows,histFilter.sort||'new',{name:sub,time:r=>rows.indexOf(r),score:r=>r.score}).map(r=>[r.date,sub(r),r.grade??'',hideSc(r)?LOCK:`${r.right}/${r.n}`,hideSc(r)?LOCK:fmt(r.score),
+      el('div',{class:'row'},hideSc(r)?el('span',{class:'mut'},'Terkirim'):r.items?btn(hideRv(r)?'Lihat hasil':'Lihat jawaban',()=>{report(r,true)},{class:'see'}):'ringkasan saja',r.ext&&isOwner?delStuBtn(r,()=>historyPage()):'')])),
       ));
   }
   page('Riwayat & Perkembangan',...out);
