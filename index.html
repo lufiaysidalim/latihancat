@@ -4749,6 +4749,7 @@ async function save(filename,data){
     const a=el('a',{href:URL.createObjectURL(new Blob([data])),download:filename});document.body.append(a);a.click();a.remove();
   }catch(e){}
 }
+const PF_LEVELS=[['sangat mudah','Sangat mudah','soal paling dasar: satu langkah, satu konsep, langsung dari materi'],['mudah','Mudah','soal dasar: 1–2 langkah, penerapan konsep sederhana'],['sedang','Sedang','soal standar kelas: 2–3 langkah, menggabungkan konsep'],['sulit','Sulit','soal bertingkat: beberapa langkah, konteks cerita, perlu penalaran'],['sangat sulit','Sangat sulit','soal tantangan: banyak langkah, menggabungkan beberapa konsep, pengecoh halus'],['ultra sulit','Ultra sulit','soal paling berat setingkat olimpiade atau seleksi: penalaran tingkat tinggi, jebakan yang halus, hanya untuk peserta yang sangat menguasai materi']];
 function promptText(f){
   const TN={bs:'Benar/Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'},TS={bs:'Benar Salah',pg:'Pilihan Jawaban',is:'Jawaban Singkat'};
   const blocks=(f.blocks||[]).map(x=>({...x,topics:(x.topics||[]).map(t=>String(t).trim()).filter(Boolean)}));
@@ -4756,6 +4757,8 @@ function promptText(f){
   blocks.forEach(x=>{seen[x.type]=(seen[x.type]||0)+1;const nm=String(x.name||'').trim();
     x.label=nm||(cnt[x.type]>1?'Test '+seen[x.type]:'');
     x.sheet=(nm?nm:cnt[x.type]>1?TS[x.type]+' '+seen[x.type]:TS[x.type]).replace(/[\\/?*\[\]:]/g,' ').slice(0,31)});
+  const lvs=PF_LEVELS.filter(l=>(f.levels||[]).includes(l[0]));
+  const lvTxt=!lvs.length?'':'TINGKAT KESULITAN SOAL\n'+(lvs.length===1?'- Semua soal di semua sheet harus bertingkat "'+lvs[0][0]+'": '+lvs[0][2]+'.\n':'- Bagi jumlah soal di setiap sheet secara merata ke tingkat berikut, dan urutkan soal dari yang paling mudah ke paling sulit:\n'+lvs.map(l=>'  * '+l[0]+': '+l[2]).join('\n')+'\n- Jangan menumpuk satu tingkat saja. Jika jumlah soal tidak habis dibagi, sisanya ke tingkat yang lebih sulit.\n')+'- Tingkat ini hanya mengatur kesulitan soal, bukan format file. Jangan menambah kolom atau sheet baru dan jangan menulis tingkatnya di dalam soal.\n- Pada soal yang lebih sulit, pengecoh dan pembahasan harus tetap benar dan teliti.\n\n';
   const note=String(f.note||'').replace(/`/g,"'").replace(/\$\{/g,'$ {').trim().slice(0,1500),sum=!!f.sum,svg=!!f.svg,up=!!f.upload||sum||svg,topics=[];
   if(f.belajar)for(const x of blocks)for(const t of x.topics)if(!topics.includes(t))topics.push(t);
   const belajar=!!f.belajar||sum||svg,M=belajar?topics.length:0;
@@ -4892,7 +4895,7 @@ T: Bilangan
 Q: Yang ditanyakan: hasil operasi campuran. / Konsep: bagi dan kali dikerjakan dari kiri. / Langkah: 48 : 6 = 8, lalu 8 × 3 = 24. / Jawaban: 24. / Hati-hati: 8 berarti lupa mengalikan 3; 45 berarti tanda dibaca kurang dan tambah; 144 berarti lupa membagi. / Ingat: urut dari kiri.
 (Di Excel, tanda " / " pada contoh Q ditulis sebagai baris baru.)
 
-${note?'CATATAN TAMBAHAN DARI PEMBUAT (wajib dipenuhi selama tidak bertentangan dengan format file di atas)\n'+note+'\n\n':''}MUTU SOAL
+${lvTxt}${note?'CATATAN TAMBAHAN DARI PEMBUAT (wajib dipenuhi selama tidak bertentangan dengan format file di atas)\n'+note+'\n\n':''}MUTU SOAL
 - Hanya SATU jawaban benar, tidak ambigu, sesuai materi dan kelas.
 - Pengecoh masuk akal, berasal dari kesalahan yang biasa dilakukan anak.
 - Posisi kunci disebar; Benar dan Salah kira-kira seimbang.
@@ -5000,6 +5003,10 @@ function promptCard(){
   const needBel=()=>{if(!f.belajar){f.belajar=true;sBel.value='1'}};
   cSum.onchange=()=>{f.sum=cSum.checked;if(f.sum)needBel();update()};
   cSvg.onchange=()=>{f.svg=cSvg.checked;if(f.svg)needBel();update()};
+  f.levels=f.levels||[];
+  const lvBox=el('div',{class:'pf-box',id:'pf-levels',style:'margin-top:12px'},el('label',{},'Level soal (opsional, boleh pilih 1 atau lebih)'),
+    ...PF_LEVELS.map(([k,t])=>el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},el('input',{type:'checkbox',class:'pf-lv','data-lv':k,onchange:e=>{f.levels=PF_LEVELS.map(x=>x[0]).filter(x=>x===k?e.target.checked:f.levels.includes(x));update()}}),t)),
+    el('p',{class:'mut',style:'margin-top:6px'},'Kosongkan bila tidak ingin menentukan level. Bila memilih lebih dari satu, soal dibagi merata dan diurutkan dari yang termudah.'));
   const tNote=el('textarea',{id:'pf-note',rows:3,maxlength:1500,placeholder:'Contoh: banyak soal cerita; hindari soal hafalan; pakai konteks kehidupan sehari-hari; tingkat kesulitan sedang ke sulit.',style:'width:100%;margin-top:6px',oninput:e=>{f.note=e.target.value;update()}});
   gradeOpts();subjOpts();drawBlocks();update();
   const r1=el('div',{class:'grid pfrow pf3'},cLevel,cGrade,cSubj,cOther);
@@ -5014,6 +5021,7 @@ function promptCard(){
       el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSum,'Rangkum secara detail dari materi yang saya lampirkan'),
       el('label',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:400'},cSvg,'Buat gambar format SVG dari acuan materi yang saya lampirkan')),
     el('div',{style:'margin-top:12px'},el('label',{for:'pf-note'},'Catatan tambahan (opsional)'),tNote,el('p',{class:'mut',style:'margin-top:4px'},'Penekanan atau permintaan khusus untuk AI. Akan dimasukkan ke dalam prompt.')),
+    lvBox,
     el('div',{class:'ai-actions'},b,btn('⬇ Template Excel',()=>{const lv=sLevel.value;save('Template_Soal_CAT.xlsx',tplFor({level:lv,grade:lv==='Umum'?'-':sGrade.value,subject:sSubj.value==='__other'?(other.value.trim()||'Umum'):sSubj.value}))},{id:'ai-template'})),
     el('p',{class:'mut'},'Template mengikuti Jenjang, Kelas, dan Mata pelajaran di atas (baris 1). Isi contoh soalnya tetap Matematika sebagai acuan susunan kolom. Lampirkan juga ke AI.'),
     el('p',{class:'mut',id:'pf-uploadnote'},'Bila salah satu kotak di atas dicentang: lampirkan file materi (PDF, Word, foto, dll.) di chat AI bersama prompt ini. File tidak diunggah ke aplikasi ini.'),
