@@ -1,0 +1,27 @@
+name: Jaga Supabase tetap aktif
+
+# Memanggil database setiap hari supaya proyek Supabase gratis tidak dijeda karena sepi.
+# Jam 03.17 UTC = 10.17 WIB. Bisa juga dijalankan manual: tab Actions > pilih alur ini > Run workflow.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Panggil database
+        env:
+          URL: https://mrusyozwokbuatogujxg.supabase.co
+          KEY: sb_publishable_XduARS7cA3W_Bei0flJtDw_Ea
+        run: |
+          code=$(curl -sS -o hasil.json -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors \
+            -X POST "$URL/rest/v1/rpc/cat_ping" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "Kode HTTP: $code"
+          cat hasil.json; echo
+          test "$code" = "200"
